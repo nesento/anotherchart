@@ -15,6 +15,8 @@ const HALF_W = FLAG_W / 2;
 export interface MarkerState {
   annotations: Annotation[];
   onActive: (payload: AnnotationPayload) => void;
+  /** Global on/off for all flags. */
+  visible: boolean;
 }
 
 interface PlacedFlag extends HeadBox {
@@ -37,6 +39,10 @@ export function createMarkerPlugin(state: MarkerState): Plugin {
     id: 'anotherchartMarkers',
 
     afterDraw(chart: Chart): void {
+      if (!state.visible) {
+        placed = []; // also disables hit-testing while hidden
+        return;
+      }
       placed = computePlacements(chart, state.annotations);
       if (placed.length === 0) return;
 
@@ -112,6 +118,8 @@ function computePlacements(chart: Chart, annotations: Annotation[]): PlacedFlag[
       (d) => (d as { _acId?: string })._acId === a.datasetId,
     );
     if (di < 0) continue;
+    // Flags ride along with their series: hidden series -> hidden flags.
+    if (chart.getDatasetMeta(di).hidden) continue;
 
     const dataset = chart.data.datasets[di];
     const yScale = chart.scales[(dataset as { yAxisID?: string }).yAxisID ?? ''];

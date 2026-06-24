@@ -64,7 +64,9 @@ const chart = new TimelineChart('#chart', {
 - **Annotations**: lettered flags are painted on the canvas and anchored to a
   series' line. Hover/click fires `onMarkerActive` with the payload — **the
   library never renders the comment UI**, keeping styling fully in your hands.
-  Flags within 16px auto-stack vertically.
+  Flags within 16px auto-stack vertically. Flags ride along with their series —
+  hiding a series in the legend hides its flags — and `setAnnotationsVisible()`
+  toggles all of them at once.
 
 ---
 
@@ -79,12 +81,15 @@ const chart = new TimelineChart('#chart', {
 | `annotations`    | `Annotation[]`                         | Optional flags. |
 | `navigator`      | `boolean \| NavigatorOptions`          | Show the range navigator. |
 | `onMarkerActive` | `(m: AnnotationPayload) => void`       | Hover/click on a flag. |
+| `showAnnotations`| `boolean`                              | Initial flag visibility (default `true`). |
+| `maxTimeTicks`   | `number`                               | Max time-axis labels before thinning (default `8`). |
 
 ### Methods (chainable)
 ```ts
 chart.setDatasets(datasets);     // replace all series
 chart.addDataset(dataset);       // append one series
 chart.setAnnotations(anns);      // replace flags (repaints, no full rebuild)
+chart.setAnnotationsVisible(on); // toggle all flags on/off
 chart.setSubrange(start, end);   // set visible window by timestamp
 chart.resetSubrange();           // back to full range
 chart.getDatasets();             // read-only copy

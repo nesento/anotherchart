@@ -1,32 +1,47 @@
 import { TimelineChart, type Dataset, type Annotation, type AnnotationPayload } from '../src/index';
 
-// Two datasets with very different magnitudes (sales vs. traffic) on one timeline,
-// mixing a line and a bar — exercises the scaffold end-to-end.
+const DAY = 24 * 60 * 60 * 1000;
+
 function series(start: string, days: number, base: number, jitter: number): Dataset['data'] {
-  const day = 24 * 60 * 60 * 1000;
   const t0 = Date.parse(start);
   return Array.from({ length: days }, (_, i) => ({
-    timestamp: t0 + i * day,
+    timestamp: t0 + i * DAY,
     value: Math.round(base + Math.sin(i / 3) * jitter + (i % 5) * (jitter / 10)),
   }));
 }
 
-// Magnitudes differ by ~100x (5,000 vs 80) -> ScaleManager auto-allocates two
-// Y-axes (left/right) so both series read clearly on one timeline.
-const datasets: Dataset[] = [
-  { id: 'sales', type: 'line', label: 'Total sales ($)', data: series('2026-01-01', 30, 5000, 1200) },
-  { id: 'traffic', type: 'bar', label: 'Web traffic (clicks)', data: series('2026-01-01', 30, 80, 40) },
-];
+interface Preset {
+  datasets: Dataset[];
+  annotations: Annotation[];
+}
 
-// Annotations: lettered flags anchored to a series at given timestamps.
-// H and I share a day -> they auto-stack (anti-collision).
-const annotations: Annotation[] = [
-  { id: 'm-a', datasetId: 'sales', timestamp: '2026-01-05', label: 'A', title: 'Campaign launch', body: 'Spring promo went live across all channels.' },
-  { id: 'm-b', datasetId: 'sales', timestamp: '2026-01-12', label: 'B', title: 'Price change', body: 'Introduced tiered pricing.' },
-  { id: 'm-h', datasetId: 'sales', timestamp: '2026-01-20', label: 'H', title: 'Deploy v2.1', body: 'Checkout rewrite shipped.' },
-  { id: 'm-i', datasetId: 'sales', timestamp: '2026-01-20', label: 'I', title: 'Incident', body: 'Brief payment outage, resolved in 14 min.' },
-  { id: 'm-c', datasetId: 'traffic', timestamp: '2026-01-26', label: 'C', title: 'Press mention', body: 'Featured in a major newsletter; traffic spiked.' },
-];
+// Preset 1: combo chart — a line + a bar with ~100x different magnitudes,
+// so the two auto-allocated Y-axes are exercised. H and I share Jan 20 -> stack.
+const mixed: Preset = {
+  datasets: [
+    { id: 'sales', type: 'line', label: 'Total sales ($)', data: series('2026-01-01', 30, 5000, 1200) },
+    { id: 'traffic', type: 'bar', label: 'Web traffic (clicks)', data: series('2026-01-01', 30, 80, 40) },
+  ],
+  annotations: [
+    { id: 'm-a', datasetId: 'sales', timestamp: '2026-01-05', label: 'A', title: 'Campaign launch', body: 'Spring promo went live across all channels.' },
+    { id: 'm-b', datasetId: 'sales', timestamp: '2026-01-12', label: 'B', title: 'Price change', body: 'Introduced tiered pricing.' },
+    { id: 'm-h', datasetId: 'sales', timestamp: '2026-01-20', label: 'H', title: 'Deploy v2.1', body: 'Checkout rewrite shipped.' },
+    { id: 'm-i', datasetId: 'sales', timestamp: '2026-01-20', label: 'I', title: 'Incident', body: 'Brief payment outage, resolved in 14 min.' },
+    { id: 'm-c', datasetId: 'traffic', timestamp: '2026-01-26', label: 'C', title: 'Press mention', body: 'Featured in a major newsletter; traffic spiked.' },
+  ],
+};
+
+// Preset 2: two lines on a shared axis (similar magnitudes).
+const twoLines: Preset = {
+  datasets: [
+    { id: 'temperature', type: 'line', label: 'Temperature (°C)', data: series('2026-01-01', 30, 18, 8) },
+    { id: 'humidity', type: 'line', label: 'Humidity (%)', data: series('2026-01-01', 30, 60, 25) },
+  ],
+  annotations: [
+    { id: 'l-a', datasetId: 'temperature', timestamp: '2026-01-08', label: 'A', title: 'Cold front', body: 'Temperature dropped sharply overnight.' },
+    { id: 'l-b', datasetId: 'temperature', timestamp: '2026-01-22', label: 'B', title: 'Heat wave', body: 'Record highs for the month.' },
+  ],
+};
 
 // The decoupled HTML payload sink (extra.md): the library hands us data; we render.
 function showMarker(m: AnnotationPayload): void {
@@ -37,14 +52,22 @@ function showMarker(m: AnnotationPayload): void {
 }
 
 const chart = new TimelineChart('#chart', {
-  datasets,
-  annotations,
+  ...mixed,
   navigator: true,
   onMarkerActive: showMarker,
 });
 
-// Wire the demo "Reset zoom" button to the public API.
+function applyPreset(preset: Preset): void {
+  chart.setDatasets(preset.datasets).setAnnotations(preset.annotations).resetSubrange();
+}
+
+// --- Controls ---
+document.querySelector('#preset-mixed')?.addEventListener('click', () => applyPreset(mixed));
+document.querySelector('#preset-lines')?.addEventListener('click', () => applyPreset(twoLines));
 document.querySelector('#reset')?.addEventListener('click', () => chart.resetSubrange());
+
+const toggle = document.querySelector('#toggle-anns') as HTMLInputElement | null;
+toggle?.addEventListener('change', () => chart.setAnnotationsVisible(!!toggle.checked));
 
 // Expose for quick console poking during development.
 (window as unknown as { chart: TimelineChart }).chart = chart;

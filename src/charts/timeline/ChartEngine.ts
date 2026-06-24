@@ -2,6 +2,8 @@ import {
   Chart,
   type ChartConfiguration,
   type ChartOptions,
+  type Scale,
+  type Tick,
   registerables,
 } from 'chart.js';
 // Registers the date-fns time adapter so the consumer never configures one.
@@ -12,9 +14,15 @@ import type { Timestamp } from '../../core/types';
 import { toEpochMs } from '../../shared/time';
 import { buildChartData } from './DataPipeline';
 import { createMarkerPlugin, type MarkerState } from './annotations/MarkerPlugin';
+import { decimateKeepingEnds } from './ticks';
 
 // Register all Chart.js controllers/elements/scales once on module load.
 Chart.register(...registerables);
+
+export interface EngineOptions {
+  showAnnotations?: boolean;
+  maxTimeTicks?: number;
+}
 
 /**
  * Owns the Chart.js instance lifecycle for a timeline chart. Pure data shaping
@@ -24,16 +32,32 @@ export class ChartEngine {
   private readonly canvas: HTMLCanvasElement;
   private chart: Chart | null = null;
   private readonly markerState: MarkerState;
+  private readonly maxTimeTicks: number;
 
-  constructor(container: HTMLElement, onMarkerActive: (payload: AnnotationPayload) => void) {
+  constructor(
+    container: HTMLElement,
+    onMarkerActive: (payload: AnnotationPayload) => void,
+    options: EngineOptions = {},
+  ) {
     this.canvas = document.createElement('canvas');
     container.appendChild(this.canvas);
-    this.markerState = { annotations: [], onActive: onMarkerActive };
+    this.maxTimeTicks = options.maxTimeTicks ?? 8;
+    this.markerState = {
+      annotations: [],
+      onActive: onMarkerActive,
+      visible: options.showAnnotations ?? true,
+    };
   }
 
   /** Replace annotations and repaint flags without rebuilding the chart. */
   setAnnotations(annotations: Annotation[]): void {
     this.markerState.annotations = annotations;
+    this.chart?.update('none');
+  }
+
+  /** Toggle all flags on/off. */
+  setAnnotationsVisible(visible: boolean): void {
+    this.markerState.visible = visible;
     this.chart?.update('none');
   }
 
@@ -90,14 +114,21 @@ export class ChartEngine {
         maintainAspectRatio: false,
         parsing: false, // data is already {x: epochMs, y: value}
         scales: {
-          x: { type: 'time' },
+          x: {
+            type: 'time',
+            // Thin labels to avoid crowding; afterBuildTicks keeps first+last.
+            ticks: { autoSkip: false, maxRotation: 0 },
+            afterBuildTicks: (axis: Scale): void => {
+              axis.ticks = decimateKeepingEnds(axis.ticks as Tick[], this.maxTimeTicks);
+            },
+          },
           ...yScales,
         } as ChartOptions['scales'],
         // Shared crosshair tooltip: one box listing every series at the cursor X.
         interaction: { mode: 'index', intersect: false },
         plugins: {
           tooltip: { mode: 'index', intersect: false },
-          legend: { position: 'top' },
+          legend: { position: 'top', align: 'start' }, // top-left
         },
       },
     };

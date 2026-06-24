@@ -13,7 +13,12 @@
         Mixed line/bar on a time axis with auto dual Y-axes. Drag the navigator
         handles (or its window) below to zoom the main chart.
       </p>
-      <p><button id="reset" type="button">Reset zoom</button></p>
+      <div class="controls">
+        <button id="preset-mixed" type="button">Mixed (line + bar)</button>
+        <button id="preset-lines" type="button">Two lines</button>
+        <label><input type="checkbox" id="toggle-anns" checked /> Show annotations</label>
+        <button id="reset" type="button">Reset zoom</button>
+      </div>
       <div id="chart" class="chart-container"></div>
       <div id="panel" class="panel muted">Hover or click a lettered flag to see its comment here.</div>
     </main>

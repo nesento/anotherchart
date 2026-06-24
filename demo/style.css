@@ -25,6 +25,35 @@ h1 {
   font-size: 0.875rem;
 }
 
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 1rem;
+  flex-wrap: wrap;
+}
+
+.controls button {
+  padding: 6px 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  background: #fff;
+  cursor: pointer;
+  font-size: 0.875rem;
+}
+
+.controls button:hover {
+  background: #f3f4f6;
+}
+
+.controls label {
+  font-size: 0.875rem;
+  color: #374151;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .chart-container {
   position: relative;
   width: 100%;

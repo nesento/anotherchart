@@ -62,6 +62,10 @@ export interface TimelineConfig extends BaseChartConfig {
   annotations?: Annotation[];
   navigator?: boolean | NavigatorOptions;
   onMarkerActive?: (marker: AnnotationPayload) => void;
+  /** Initial annotation visibility. Default `true`. */
+  showAnnotations?: boolean;
+  /** Max number of time-axis labels before intelligent thinning. Default 8. */
+  maxTimeTicks?: number;
 }
 
 /** Event map for the TimelineChart event bus. */

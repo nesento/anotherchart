@@ -39,7 +39,11 @@ export class TimelineChart extends BaseChart<TimelineEvents> {
     this.root = root;
     this.container.appendChild(root);
 
-    this.engine = new ChartEngine(mainMount, (payload) => this.emit('markerActive', payload));
+    this.engine = new ChartEngine(
+      mainMount,
+      (payload) => this.emit('markerActive', payload),
+      { showAnnotations: config.showAnnotations, maxTimeTicks: config.maxTimeTicks },
+    );
     this.engine.render(this.datasets);
     this.engine.setAnnotations(this.annotations);
 
@@ -69,6 +73,12 @@ export class TimelineChart extends BaseChart<TimelineEvents> {
   setAnnotations(annotations: Annotation[]): this {
     this.annotations = annotations;
     this.engine.setAnnotations(annotations);
+    return this;
+  }
+
+  /** Toggle all annotation flags on/off. */
+  setAnnotationsVisible(visible: boolean): this {
+    this.engine.setAnnotationsVisible(visible);
     return this;
   }
 

@@ -95,6 +95,11 @@ export class Navigator {
     this.updateDom();
   }
 
+  /** Re-fit the mini chart (e.g. after being shown from a hidden state). */
+  resize(): void {
+    this.chart?.resize();
+  }
+
   destroy(): void {
     if (this.rafId) cancelAnimationFrame(this.rafId);
     this.cleanupDrag?.();

@@ -57,6 +57,30 @@ export interface NavigatorOptions {
   initialRange?: [Timestamp, Timestamp];
 }
 
+/** A toggle button's text. `label` is static; `onText`/`offText` swap per state. */
+export interface ToggleButtonOptions {
+  label?: string;
+  onText?: string;
+  offText?: string;
+}
+
+/** A quick range button: window of `durationMs` ending at the latest point. */
+export interface RangePreset {
+  label: string;
+  /** Window length in ms. Omit for the full range ("Max"). */
+  durationMs?: number;
+}
+
+/** Built-in top toolbar (Google-Finance style range row + toggles). */
+export interface ToolbarOptions {
+  /** Range quick-select buttons. Omit for intelligent defaults from the data span. */
+  rangePresets?: RangePreset[];
+  /** Comments on/off button. `false` hides it; an object customizes its text. */
+  annotationsToggle?: boolean | ToggleButtonOptions;
+  /** Range-selector (navigator) on/off button. `false` hides it. */
+  navigatorToggle?: boolean | ToggleButtonOptions;
+}
+
 export interface TimelineConfig extends BaseChartConfig {
   datasets?: Dataset[];
   annotations?: Annotation[];
@@ -66,6 +90,8 @@ export interface TimelineConfig extends BaseChartConfig {
   showAnnotations?: boolean;
   /** Max number of time-axis labels before intelligent thinning. Default 8. */
   maxTimeTicks?: number;
+  /** Built-in top toolbar. `true` for defaults, or an object to configure it. */
+  toolbar?: boolean | ToolbarOptions;
 }
 
 /** Event map for the TimelineChart event bus. */

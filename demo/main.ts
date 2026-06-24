@@ -55,19 +55,20 @@ const chart = new TimelineChart('#chart', {
   ...mixed,
   navigator: true,
   onMarkerActive: showMarker,
+  // Built-in toolbar: intelligent range presets + custom-text toggles.
+  toolbar: {
+    annotationsToggle: { onText: 'Hide comments', offText: 'Show comments' },
+    navigatorToggle: { label: 'Range selector' },
+  },
 });
 
 function applyPreset(preset: Preset): void {
   chart.setDatasets(preset.datasets).setAnnotations(preset.annotations).resetSubrange();
 }
 
-// --- Controls ---
+// App-level dataset switcher (not part of the library).
 document.querySelector('#preset-mixed')?.addEventListener('click', () => applyPreset(mixed));
 document.querySelector('#preset-lines')?.addEventListener('click', () => applyPreset(twoLines));
-document.querySelector('#reset')?.addEventListener('click', () => chart.resetSubrange());
-
-const toggle = document.querySelector('#toggle-anns') as HTMLInputElement | null;
-toggle?.addEventListener('change', () => chart.setAnnotationsVisible(!!toggle.checked));
 
 // Expose for quick console poking during development.
 (window as unknown as { chart: TimelineChart }).chart = chart;

@@ -83,6 +83,31 @@ const chart = new TimelineChart('#chart', {
 | `onMarkerActive` | `(m: AnnotationPayload) => void`       | Hover/click on a flag. |
 | `showAnnotations`| `boolean`                              | Initial flag visibility (default `true`). |
 | `maxTimeTicks`   | `number`                               | Max time-axis labels before thinning (default `8`). |
+| `toolbar`        | `boolean \| ToolbarOptions`            | Built-in top toolbar (range presets + toggles). |
+
+### Toolbar (`toolbar`)
+
+A Google-Finance-style row above the chart: range quick-select buttons on the
+left, on/off toggles on the right.
+
+```ts
+toolbar: {
+  // Range buttons. Omit for intelligent defaults based on the data span
+  // (always includes "Max"). Each preset shows the last `durationMs` of data.
+  rangePresets: [
+    { label: '1W', durationMs: 7 * 86400000 },
+    { label: '1M', durationMs: 30 * 86400000 },
+    { label: 'Max' },              // no durationMs => full range
+  ],
+  // Comments on/off button. false hides it; an object customizes its text.
+  annotationsToggle: { onText: 'Hide comments', offText: 'Show comments' },
+  // Range-selector (navigator) on/off button. Enabling implies a navigator.
+  navigatorToggle: { label: 'Range selector' },
+}
+```
+
+`toolbar: true` uses all defaults. Buttons carry `anotherchart-*` class names if
+you want to restyle them via CSS.
 
 ### Methods (chainable)
 ```ts

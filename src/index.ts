@@ -12,6 +12,9 @@ export type {
   Annotation,
   AnnotationPayload,
   NavigatorOptions,
+  ToggleButtonOptions,
+  RangePreset,
+  ToolbarOptions,
   TimelineConfig,
   TimelineEvents,
 } from './charts/timeline/types';

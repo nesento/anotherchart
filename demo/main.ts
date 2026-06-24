@@ -43,8 +43,10 @@ const mixed: Preset = {
 // Preset 2: two lines on a shared axis (similar magnitudes).
 const twoLines: Preset = {
   datasets: [
-    { id: 'temperature', type: 'line', label: 'Temperature (°C)', data: series('2026-01-01', 30, 18, 8), tension: 0.3 },
-    { id: 'humidity', type: 'line', label: 'Humidity (%)', data: series('2026-01-01', 30, 60, 25), tension: 0.3, fill: 'gradient' },
+    // Normal thin solid line.
+    { id: 'temperature', type: 'line', label: 'Temperature (°C)', data: series('2026-01-01', 30, 18, 8), tension: 0.3, lineWidth: 2 },
+    // Combined in the same chart: thicker dotted line + gradient fill.
+    { id: 'humidity', type: 'line', label: 'Humidity (%)', data: series('2026-01-01', 30, 60, 25), tension: 0.3, fill: 'gradient', lineWidth: 3, borderDash: [2, 3] },
   ],
   annotations: [
     { id: 'l-a', datasetId: 'temperature', timestamp: '2026-01-08', label: 'A', title: 'Cold front', body: 'Temperature dropped sharply overnight.' },

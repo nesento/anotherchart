@@ -31,6 +31,7 @@ interface PlacedFlag extends HeadBox {
 export function createMarkerPlugin(state: MarkerState): Plugin {
   let placed: PlacedFlag[] = [];
   let hoveredId: string | null = null;
+  let suppressTooltip = false; // true while the cursor is over a flag head
 
   return {
     id: 'anotherchartMarkers',
@@ -47,8 +48,21 @@ export function createMarkerPlugin(state: MarkerState): Plugin {
       ctx.restore();
     },
 
+    // Cancel the default index tooltip while hovering a flag (FR-4.4). Returning
+    // false skips tooltip painting for this frame — no extra render is forced.
+    beforeTooltipDraw(): boolean | void {
+      if (suppressTooltip) return false;
+    },
+
     afterEvent(chart: Chart, args: { event: { type: string; x: number | null; y: number | null } }): void {
       const e = args.event;
+
+      if (e.type === 'mouseout') {
+        suppressTooltip = false;
+        hoveredId = null;
+        chart.canvas.style.cursor = 'default';
+        return;
+      }
       if (e.x == null || e.y == null) return;
       if (e.type !== 'mousemove' && e.type !== 'click') return;
 
@@ -59,7 +73,8 @@ export function createMarkerPlugin(state: MarkerState): Plugin {
         return;
       }
 
-      // mousemove: cursor feedback + fire on hover-enter (deduped).
+      // mousemove: cursor feedback, tooltip suppression, fire on hover-enter.
+      suppressTooltip = hitId != null;
       chart.canvas.style.cursor = hitId ? 'pointer' : 'default';
       if (hitId && hitId !== hoveredId) {
         hoveredId = hitId;

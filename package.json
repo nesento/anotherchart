@@ -1,0 +1,43 @@
+{
+  "name": "anotherchart",
+  "version": "0.0.1",
+  "description": "A modular, multi-chart-type visualization library. Timeline chart first; built on Chart.js.",
+  "type": "module",
+  "main": "./dist/anotherchart.umd.cjs",
+  "module": "./dist/anotherchart.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/anotherchart.js",
+      "require": "./dist/anotherchart.umd.cjs"
+    }
+  },
+  "files": ["dist"],
+  "scripts": {
+    "dev": "vite",
+    "demo:start": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/start-demo.ps1",
+    "demo:stop": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/stop-demo.ps1",
+    "build": "vite build",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "keywords": ["chart", "timeline", "time-series", "chart.js", "visualization", "typescript"],
+  "license": "MIT",
+  "peerDependencies": {
+    "chart.js": "^4.0.0"
+  },
+  "dependencies": {
+    "chartjs-adapter-date-fns": "^3.0.0",
+    "date-fns": "^3.6.0"
+  },
+  "devDependencies": {
+    "chart.js": "^4.4.3",
+    "jsdom": "^24.1.0",
+    "typescript": "^5.4.5",
+    "vite": "^5.2.0",
+    "vite-plugin-dts": "^3.9.1",
+    "vitest": "^1.6.0"
+  }
+}

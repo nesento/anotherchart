@@ -1,0 +1,70 @@
+import type { BaseChartConfig, Timestamp } from '../../core/types';
+
+export type SeriesType = 'line' | 'bar';
+
+export interface DataPoint {
+  timestamp: Timestamp;
+  value: number;
+}
+
+export interface Dataset {
+  /** Stable unique key. */
+  id: string;
+  /** Rendering style. */
+  type: SeriesType;
+  data: DataPoint[];
+  /** Legend/tooltip text. Defaults to `id`. */
+  label?: string;
+  /** Stroke/fill color. Defaults to the palette. */
+  color?: string;
+  /**
+   * Series sharing a `yAxisGroup` share one Y-axis. Omit to let ScaleManager
+   * auto-allocate an axis for very different magnitudes.
+   */
+  yAxisGroup?: string;
+}
+
+export interface Annotation {
+  id: string;
+  /** Which series the flag's stem anchors to. */
+  datasetId: string;
+  /** X position on the timeline. */
+  timestamp: Timestamp;
+  /** Short glyph painted on the canvas, e.g. "A". */
+  label: string;
+  /** Forwarded to onMarkerActive; not painted. */
+  title?: string;
+  /** Full comment body — rendered by the host app's HTML, not the canvas. */
+  body?: string;
+}
+
+/** Payload handed to onMarkerActive / the 'markerActive' event. */
+export interface AnnotationPayload {
+  id: string;
+  datasetId: string;
+  label: string;
+  title?: string;
+  body?: string;
+  /** Pixel position of the flag, for placing a popover. */
+  anchor: { x: number; y: number };
+}
+
+export interface NavigatorOptions {
+  /** Navigator strip height in px. Default 64. */
+  height?: number;
+  handleColor?: string;
+  /** Initial visible window. Defaults to the full range. */
+  initialRange?: [Timestamp, Timestamp];
+}
+
+export interface TimelineConfig extends BaseChartConfig {
+  datasets?: Dataset[];
+  annotations?: Annotation[];
+  navigator?: boolean | NavigatorOptions;
+  onMarkerActive?: (marker: AnnotationPayload) => void;
+}
+
+/** Event map for the TimelineChart event bus. */
+export interface TimelineEvents extends Record<string, unknown> {
+  markerActive: AnnotationPayload;
+}

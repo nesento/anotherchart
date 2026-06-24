@@ -1,0 +1,186 @@
+import type { Chart, Plugin } from 'chart.js';
+import type { Annotation, AnnotationPayload } from '../types';
+import { toEpochMs } from '../../../shared/time';
+import { assignStacks, type FlagX } from './collision';
+import { hitTestHeads, type HeadBox } from './hitTest';
+
+// Visual constants (px).
+const STEM_BASE = 22; // gap between the plot line and the first flag head
+const FLAG_W = 18;
+const FLAG_HEIGHT = 18;
+const STACK_STEP = FLAG_HEIGHT + 2; // vertical step between stacked heads
+const PROXIMITY = 16; // FR-4.2 clustering radius
+const HALF_W = FLAG_W / 2;
+
+export interface MarkerState {
+  annotations: Annotation[];
+  onActive: (payload: AnnotationPayload) => void;
+}
+
+interface PlacedFlag extends HeadBox {
+  annotation: Annotation;
+  /** Anchor Y on the plot line, where the stem starts. */
+  ay: number;
+}
+
+/**
+ * Chart.js plugin that paints lettered flags anchored to a series' plot line and
+ * routes hover/click out to `state.onActive`. Hover never forces a chart
+ * re-render (perf rule, Risk 1) — it only mutates the cursor and fires callbacks.
+ */
+export function createMarkerPlugin(state: MarkerState): Plugin {
+  let placed: PlacedFlag[] = [];
+  let hoveredId: string | null = null;
+
+  return {
+    id: 'anotherchartMarkers',
+
+    afterDraw(chart: Chart): void {
+      placed = computePlacements(chart, state.annotations);
+      if (placed.length === 0) return;
+
+      const ctx = chart.ctx;
+      ctx.save();
+      for (const flag of placed) {
+        drawFlag(ctx, flag);
+      }
+      ctx.restore();
+    },
+
+    afterEvent(chart: Chart, args: { event: { type: string; x: number | null; y: number | null } }): void {
+      const e = args.event;
+      if (e.x == null || e.y == null) return;
+      if (e.type !== 'mousemove' && e.type !== 'click') return;
+
+      const hitId = hitTestHeads(e.x, e.y, placed);
+
+      if (e.type === 'click') {
+        if (hitId) fire(hitId);
+        return;
+      }
+
+      // mousemove: cursor feedback + fire on hover-enter (deduped).
+      chart.canvas.style.cursor = hitId ? 'pointer' : 'default';
+      if (hitId && hitId !== hoveredId) {
+        hoveredId = hitId;
+        fire(hitId);
+      } else if (!hitId) {
+        hoveredId = null;
+      }
+    },
+  };
+
+  function fire(id: string): void {
+    const flag = placed.find((f) => f.id === id);
+    if (!flag) return;
+    const a = flag.annotation;
+    state.onActive({
+      id: a.id,
+      datasetId: a.datasetId,
+      label: a.label,
+      title: a.title,
+      body: a.body,
+      anchor: { x: flag.cx, y: flag.top },
+    });
+  }
+}
+
+/** Resolve every annotation to a pixel-placed flag (skips unresolvable ones). */
+function computePlacements(chart: Chart, annotations: Annotation[]): PlacedFlag[] {
+  const xScale = chart.scales.x;
+  if (!xScale || annotations.length === 0) return [];
+
+  // First pass: anchor X/Y on the line.
+  const anchored: Array<{ a: Annotation; ax: number; ay: number }> = [];
+  for (const a of annotations) {
+    const di = chart.data.datasets.findIndex(
+      (d) => (d as { _acId?: string })._acId === a.datasetId,
+    );
+    if (di < 0) continue;
+
+    const dataset = chart.data.datasets[di];
+    const yScale = chart.scales[(dataset as { yAxisID?: string }).yAxisID ?? ''];
+    if (!yScale) continue;
+
+    const ts = toEpochMs(a.timestamp);
+    const points = dataset.data as unknown as Array<{ x: number; y: number }>;
+    const value = valueAt(points, ts);
+    if (value == null) continue;
+
+    anchored.push({
+      a,
+      ax: xScale.getPixelForValue(ts),
+      ay: yScale.getPixelForValue(value),
+    });
+  }
+
+  // Second pass: stacking + head boxes.
+  const stacks = assignStacks(anchored.map<FlagX>(({ a, ax }) => ({ id: a.id, x: ax })), PROXIMITY);
+
+  return anchored.map(({ a, ax, ay }) => {
+    const k = stacks.get(a.id) ?? 0;
+    const bottom = ay - STEM_BASE - k * STACK_STEP;
+    const top = bottom - FLAG_HEIGHT;
+    return { id: a.id, annotation: a, cx: ax, top, bottom, halfWidth: HALF_W, ay };
+  });
+}
+
+/** Linear-interpolate a series value at timestamp `ts` (data assumed sorted by x). */
+function valueAt(points: Array<{ x: number; y: number }>, ts: number): number | null {
+  const n = points.length;
+  if (n === 0) return null;
+  if (ts <= points[0].x) return points[0].y;
+  if (ts >= points[n - 1].x) return points[n - 1].y;
+  for (let i = 1; i < n; i++) {
+    if (points[i].x >= ts) {
+      const a = points[i - 1];
+      const b = points[i];
+      const t = (ts - a.x) / (b.x - a.x || 1);
+      return a.y + (b.y - a.y) * t;
+    }
+  }
+  return points[n - 1].y;
+}
+
+function drawFlag(ctx: CanvasRenderingContext2D, flag: PlacedFlag): void {
+  const ax = flag.cx;
+  const ay = flag.ay;
+
+  // Stem
+  ctx.strokeStyle = '#475569';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(ax, ay);
+  ctx.lineTo(ax, flag.bottom);
+  ctx.stroke();
+
+  // Head (rounded square badge)
+  const left = ax - flag.halfWidth;
+  ctx.fillStyle = '#1e293b';
+  roundRect(ctx, left, flag.top, FLAG_W, FLAG_HEIGHT, 4);
+  ctx.fill();
+
+  // Letter
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '600 11px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(flag.annotation.label, ax, (flag.top + flag.bottom) / 2 + 0.5);
+}
+
+function roundRect(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number,
+): void {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}

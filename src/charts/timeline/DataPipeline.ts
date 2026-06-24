@@ -1,7 +1,7 @@
-import type { ChartDataset } from 'chart.js';
+import type { ChartDataset, ScriptableContext } from 'chart.js';
 import type { Dataset } from './types';
 import { toEpochMs } from '../../shared/time';
-import { colorAt } from '../../shared/color';
+import { colorAt, hexToRgba } from '../../shared/color';
 import { buildScales, type ScaleResult } from './ScaleManager';
 
 export interface PipelineResult {
@@ -10,33 +10,83 @@ export interface PipelineResult {
 }
 
 /**
- * Phase 1 ingestion: normalize timestamps to epoch ms, assign colors and
- * Y-axes (via ScaleManager), and emit Chart.js-ready datasets.
+ * Phase 1 ingestion: normalize timestamps to epoch ms, assign colors, Y-axes
+ * (via ScaleManager), and per-series styling (interpolation, fill, markers).
  *
  * Output points are `{x: epochMs, y: value}`, so the chart runs with
  * `parsing: false` for speed on large series.
  */
 export function buildChartData(datasets: Dataset[]): PipelineResult {
   const scales = buildScales(datasets);
-
-  const chartDatasets: ChartDataset[] = datasets.map((ds, i) => {
-    const color = ds.color ?? colorAt(i);
-    const points = ds.data.map((p) => ({ x: toEpochMs(p.timestamp), y: p.value }));
-
-    const chartDataset = {
-      type: ds.type,
-      label: ds.label ?? ds.id,
-      data: points as unknown as ChartDataset['data'],
-      borderColor: color,
-      backgroundColor: color,
-      yAxisID: scales.axisFor.get(ds.id),
-    } as ChartDataset;
-    // Original id, so the marker plugin can map annotations -> this series.
-    (chartDataset as unknown as { _acId: string })._acId = ds.id;
-    return chartDataset;
-  });
-
+  const chartDatasets = datasets.map((ds, i) => buildDataset(ds, i, scales.axisFor.get(ds.id)));
   return { datasets: chartDatasets, scales };
+}
+
+function buildDataset(ds: Dataset, index: number, yAxisID: string | undefined): ChartDataset {
+  const color = ds.color ?? colorAt(index);
+  const points = ds.data.map((p) => ({ x: toEpochMs(p.timestamp), y: p.value }));
+  const isLine = ds.type === 'line';
+
+  const cd: Record<string, unknown> = {
+    type: ds.type,
+    label: ds.label ?? ds.id,
+    data: points,
+    borderColor: color,
+    backgroundColor: color,
+    yAxisID,
+    _acId: ds.id, // so the marker plugin can map annotations -> this series
+  };
+
+  // B: interpolation (line only)
+  if (isLine) {
+    if (ds.tension != null) cd.tension = ds.tension;
+    if (ds.cubicInterpolationMode) cd.cubicInterpolationMode = ds.cubicInterpolationMode;
+    if (ds.stepped != null) cd.stepped = ds.stepped;
+  }
+
+  // C: area fill (line only)
+  if (isLine && ds.fill) {
+    const opacity = ds.fillOpacity ?? 0.25;
+    cd.fill = 'origin';
+    cd.backgroundColor = ds.fill === 'gradient' ? areaGradient(color, opacity) : hexToRgba(color, opacity);
+  } else if (isLine) {
+    cd.fill = false;
+  }
+
+  // D: line style
+  if (ds.lineWidth != null) cd.borderWidth = ds.lineWidth;
+  if (ds.borderDash) cd.borderDash = ds.borderDash;
+
+  // D: point style
+  if (ds.pointStyle) cd.pointStyle = ds.pointStyle;
+  if (ds.highlightLastPoint) {
+    const last = points.length - 1;
+    const radius = ds.pointRadius ?? 4;
+    const atLast = (ctx: ScriptableContext<'line'>): number => (ctx.dataIndex === last ? radius : 0);
+    cd.pointRadius = atLast;
+    cd.pointHoverRadius = atLast;
+    cd.pointBackgroundColor = color;
+    cd.pointBorderColor = '#fff';
+    cd.pointBorderWidth = 1.5;
+  } else if (ds.pointRadius != null) {
+    cd.pointRadius = ds.pointRadius;
+  } else if (isLine) {
+    cd.pointRadius = 0; // clean lines by default; markers are opt-in
+  }
+
+  return cd as unknown as ChartDataset;
+}
+
+/** Vertical gradient from the series color (top) fading to transparent (bottom). */
+function areaGradient(color: string, opacity: number) {
+  return (ctx: ScriptableContext<'line'>): CanvasGradient | string => {
+    const area = ctx.chart.chartArea;
+    if (!area) return hexToRgba(color, opacity); // not laid out yet
+    const g = ctx.chart.ctx.createLinearGradient(0, area.top, 0, area.bottom);
+    g.addColorStop(0, hexToRgba(color, opacity));
+    g.addColorStop(1, hexToRgba(color, 0));
+    return g;
+  };
 }
 
 /** Full time domain (epoch ms) spanning every point across all series. */

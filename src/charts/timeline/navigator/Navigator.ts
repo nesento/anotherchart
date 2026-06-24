@@ -252,7 +252,21 @@ function miniOptions(): ChartOptions {
     parsing: false,
     animation: false,
     scales: {
-      x: { type: 'time', display: false },
+      // A minimal time axis: a few subtle date labels, no grid.
+      x: {
+        type: 'time',
+        display: true,
+        grid: { display: false, drawTicks: false },
+        border: { display: false },
+        ticks: {
+          maxRotation: 0,
+          autoSkip: true,
+          maxTicksLimit: 5,
+          padding: 2,
+          color: '#9ca3af',
+          font: { size: 10 },
+        },
+      },
       y: { display: false, min: -0.05, max: 1.05 },
     },
     plugins: {

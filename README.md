@@ -58,7 +58,26 @@ const chart = new TimelineChart('#chart', {
 ## Concepts
 
 - **Datasets** carry `{ timestamp, value }` points. `timestamp` is epoch ms or any
-  `Date.parse`-able string.
+  `Date.parse`-able string. Each series accepts optional **styling**:
+
+  ```ts
+  {
+    id: 'sales', type: 'line', data: points, color: '#dc2626',
+    // interpolation
+    tension: 0.35,                 // 0 straight .. ~0.4 smooth
+    cubicInterpolationMode: 'monotone',
+    stepped: false,                // or 'before' | 'after' | 'middle'
+    // fill
+    fill: 'gradient',              // true (solid) | 'gradient' (fades down)
+    fillOpacity: 0.25,
+    // line & points
+    lineWidth: 2,
+    borderDash: [6, 4],            // dashed
+    pointStyle: 'circle',
+    pointRadius: 0,                // lines default to 0 (no markers)
+    highlightLastPoint: true,      // single dot at the latest value
+  }
+  ```
 - **Auto multi-Y-axis**: series with very different magnitudes (e.g. 0–100 vs
   0–1,000,000) are placed on separate left/right axes automatically. Use
   `yAxisGroup` to force series onto a shared axis.

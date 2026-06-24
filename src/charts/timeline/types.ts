@@ -1,3 +1,4 @@
+import type { PointStyle } from 'chart.js';
 import type { BaseChartConfig, Timestamp } from '../../core/types';
 
 export type SeriesType = 'line' | 'bar';
@@ -22,6 +23,32 @@ export interface Dataset {
    * auto-allocate an axis for very different magnitudes.
    */
   yAxisGroup?: string;
+
+  // --- Line interpolation (B) ---
+  /** Curve smoothing, 0 (straight) .. ~0.4 (smooth). Line only. */
+  tension?: number;
+  /** Cubic interpolation mode. `'monotone'` avoids overshoot. Line only. */
+  cubicInterpolationMode?: 'default' | 'monotone';
+  /** Step interpolation. Line only. */
+  stepped?: boolean | 'before' | 'after' | 'middle';
+
+  // --- Area fill (C) ---
+  /** Fill below the line: `true` solid translucent, `'gradient'` fading down. */
+  fill?: boolean | 'gradient';
+  /** Fill opacity at the top (default 0.25). */
+  fillOpacity?: number;
+
+  // --- Line & point style (D) ---
+  /** Line thickness in px. */
+  lineWidth?: number;
+  /** Dash pattern, e.g. `[6, 4]` for a dashed line. */
+  borderDash?: number[];
+  /** Marker shape (`'circle'`, `'rect'`, `'triangle'`, …). */
+  pointStyle?: PointStyle;
+  /** Marker radius. Lines default to 0 (no markers). */
+  pointRadius?: number;
+  /** Draw a single marker at the latest point (Google-Finance style). Line only. */
+  highlightLastPoint?: boolean;
 }
 
 export interface Annotation {

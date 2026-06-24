@@ -221,7 +221,7 @@ function buildLayout(
 
   let navMount: HTMLElement | null = null;
   if (navEnabled) {
-    const height = toNavigatorOptions(nav).height ?? 64;
+    const height = toNavigatorOptions(nav).height ?? 72;
     navMount = document.createElement('div');
     navMount.style.cssText = `position:relative;flex:0 0 auto;height:${height}px;margin-top:8px;`;
     root.appendChild(navMount);

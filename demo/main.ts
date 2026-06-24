@@ -19,7 +19,16 @@ interface Preset {
 // so the two auto-allocated Y-axes are exercised. H and I share Jan 20 -> stack.
 const mixed: Preset = {
   datasets: [
-    { id: 'sales', type: 'line', label: 'Total sales ($)', data: series('2026-01-01', 30, 5000, 1200) },
+    {
+      id: 'sales',
+      type: 'line',
+      label: 'Total sales ($)',
+      color: '#dc2626',
+      data: series('2026-01-01', 30, 5000, 1200),
+      tension: 0.35, // smooth
+      fill: 'gradient', // shaded area fading down
+      highlightLastPoint: true, // dot at the latest value
+    },
     { id: 'traffic', type: 'bar', label: 'Web traffic (clicks)', data: series('2026-01-01', 30, 80, 40) },
   ],
   annotations: [
@@ -34,8 +43,8 @@ const mixed: Preset = {
 // Preset 2: two lines on a shared axis (similar magnitudes).
 const twoLines: Preset = {
   datasets: [
-    { id: 'temperature', type: 'line', label: 'Temperature (°C)', data: series('2026-01-01', 30, 18, 8) },
-    { id: 'humidity', type: 'line', label: 'Humidity (%)', data: series('2026-01-01', 30, 60, 25) },
+    { id: 'temperature', type: 'line', label: 'Temperature (°C)', data: series('2026-01-01', 30, 18, 8), tension: 0.3 },
+    { id: 'humidity', type: 'line', label: 'Humidity (%)', data: series('2026-01-01', 30, 60, 25), tension: 0.3, fill: 'gradient' },
   ],
   annotations: [
     { id: 'l-a', datasetId: 'temperature', timestamp: '2026-01-08', label: 'A', title: 'Cold front', body: 'Temperature dropped sharply overnight.' },

@@ -20,6 +20,9 @@ import { decimateKeepingEnds } from './ticks';
 // Register all Chart.js controllers/elements/scales once on module load.
 Chart.register(...registerables);
 
+// Chart.js's built-in legend label generator, reused so we only tweak colors.
+const defaultGenerateLabels = Chart.defaults.plugins.legend.labels.generateLabels;
+
 export interface EngineOptions {
   showAnnotations?: boolean;
   maxTimeTicks?: number;
@@ -149,8 +152,20 @@ export class ChartEngine {
           legend: {
             position: 'top',
             align: 'start', // top-left
-            // Circle swatches instead of rectangles.
-            labels: { usePointStyle: true, pointStyle: 'circle', boxWidth: 8, boxHeight: 8 },
+            labels: {
+              // Circle swatches instead of rectangles.
+              usePointStyle: true,
+              pointStyle: 'circle',
+              boxWidth: 8,
+              boxHeight: 8,
+              // Force the dot fill to the series color (so gradient-filled
+              // datasets still get a solid legend swatch).
+              generateLabels: (chart): ReturnType<typeof defaultGenerateLabels> => {
+                const items = defaultGenerateLabels(chart);
+                for (const item of items) item.fillStyle = item.strokeStyle as string;
+                return items;
+              },
+            },
           },
         },
       },

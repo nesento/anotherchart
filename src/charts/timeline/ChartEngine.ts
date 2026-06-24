@@ -2,6 +2,7 @@ import {
   Chart,
   type ChartConfiguration,
   type ChartOptions,
+  type Plugin,
   type Scale,
   type Tick,
   registerables,
@@ -23,6 +24,23 @@ export interface EngineOptions {
   showAnnotations?: boolean;
   maxTimeTicks?: number;
 }
+
+// Adds breathing room between the legend and the plot area by padding the
+// legend box height (Chart.js has no direct legend-to-chart gap option).
+const LEGEND_GAP = 12;
+const legendSpacingPlugin: Plugin = {
+  id: 'anotherchartLegendSpacing',
+  // afterInit: chart.legend exists by now, still before the first layout/fit.
+  afterInit(chart: Chart): void {
+    const legend = chart.legend as unknown as { fit: () => void; height: number } | undefined;
+    if (!legend) return;
+    const originalFit = legend.fit;
+    legend.fit = function fit(this: { height: number }): void {
+      originalFit.call(this);
+      this.height += LEGEND_GAP;
+    };
+  },
+};
 
 /**
  * Owns the Chart.js instance lifecycle for a timeline chart. Pure data shaping
@@ -108,7 +126,7 @@ export class ChartEngine {
       // Base type; per-dataset `type` (line|bar) overrides this for mixed charts.
       type: 'line',
       data,
-      plugins: [createMarkerPlugin(this.markerState)],
+      plugins: [createMarkerPlugin(this.markerState), legendSpacingPlugin],
       options: {
         responsive: true,
         maintainAspectRatio: false,
@@ -128,7 +146,12 @@ export class ChartEngine {
         interaction: { mode: 'index', intersect: false },
         plugins: {
           tooltip: { mode: 'index', intersect: false },
-          legend: { position: 'top', align: 'start' }, // top-left
+          legend: {
+            position: 'top',
+            align: 'start', // top-left
+            // Circle swatches instead of rectangles.
+            labels: { usePointStyle: true, pointStyle: 'circle', boxWidth: 8, boxHeight: 8 },
+          },
         },
       },
     };

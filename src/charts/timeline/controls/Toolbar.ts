@@ -2,7 +2,8 @@ import type { RangePreset, ToggleButtonOptions } from '../types';
 
 export interface ToolbarDeps {
   mount: HTMLElement;
-  presets: RangePreset[];
+  /** Range buttons, or null to hide the range row entirely. */
+  presets: RangePreset[] | null;
   /** false hides the comments toggle; object customizes its text. */
   annotationsToggle: boolean | ToggleButtonOptions;
   /** false hides the range-selector toggle; object customizes its text. */
@@ -92,10 +93,10 @@ export class Toolbar {
     this.mount.appendChild(toggles);
   }
 
-  /** Rebuild the range buttons (e.g. after the data span changes). */
-  setPresets(presets: RangePreset[]): void {
+  /** Rebuild the range buttons (e.g. after the data span changes). null hides them. */
+  setPresets(presets: RangePreset[] | null): void {
     this.rangeWrap.replaceChildren();
-    this.rangeButtons = presets.map((preset, i) => {
+    this.rangeButtons = (presets ?? []).map((preset, i) => {
       const btn = this.makeButton(preset.label, () => {
         this.setActiveRange(i);
         this.onSelectRange(preset.durationMs ?? null);
@@ -104,7 +105,9 @@ export class Toolbar {
     });
     this.rangeButtons.forEach((b) => this.rangeWrap.appendChild(b));
     // Default selection highlights the last preset ("Max" / full range).
-    this.setActiveRange(this.rangeButtons.length - 1);
+    if (this.rangeButtons.length > 0) {
+      this.setActiveRange(this.rangeButtons.length - 1);
+    }
   }
 
   /** Clear any active range highlight (e.g. after a manual navigator drag). */

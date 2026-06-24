@@ -102,7 +102,7 @@ toolbar: {
     { label: '1W', durationMs: 7 * 86400000 },
     { label: '1M', durationMs: 30 * 86400000 },
     { label: 'Max' },              // no durationMs => full range
-  ],
+  ],                               // or `false` to hide the range row entirely
   // Comments on/off button. false hides it; an object customizes its text.
   annotationsToggle: { onText: 'Hide comments', offText: 'Show comments' },
   // Range-selector (navigator) on/off button. Enabling implies a navigator.

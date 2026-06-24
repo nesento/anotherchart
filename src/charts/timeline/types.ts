@@ -73,8 +73,11 @@ export interface RangePreset {
 
 /** Built-in top toolbar (Google-Finance style range row + toggles). */
 export interface ToolbarOptions {
-  /** Range quick-select buttons. Omit for intelligent defaults from the data span. */
-  rangePresets?: RangePreset[];
+  /**
+   * Range quick-select buttons. Omit for intelligent defaults from the data
+   * span, pass an array to customize, or `false` to hide the range row.
+   */
+  rangePresets?: RangePreset[] | false;
   /** Comments on/off button. `false` hides it; an object customizes its text. */
   annotationsToggle?: boolean | ToggleButtonOptions;
   /** Range-selector (navigator) on/off button. `false` hides it. */

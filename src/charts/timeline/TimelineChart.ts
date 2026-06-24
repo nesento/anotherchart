@@ -72,12 +72,19 @@ export class TimelineChart extends BaseChart<TimelineEvents> {
       : null;
 
     // --- Toolbar ---
-    this.toolbarUsesDefaultPresets = !toolbarOpts.rangePresets;
+    // rangePresets: undefined -> intelligent defaults, array -> custom, false -> hidden.
+    const rangeEnabled = toolbarOpts.rangePresets !== false;
+    this.toolbarUsesDefaultPresets = rangeEnabled && !Array.isArray(toolbarOpts.rangePresets);
     if (toolbarEnabled && toolbarMount) {
       const { min, max } = computeTimeDomain(this.datasets);
+      const presets = !rangeEnabled
+        ? null
+        : Array.isArray(toolbarOpts.rangePresets)
+          ? toolbarOpts.rangePresets
+          : defaultRangePresets(max - min);
       this.toolbar = new Toolbar({
         mount: toolbarMount,
-        presets: toolbarOpts.rangePresets ?? defaultRangePresets(max - min),
+        presets,
         annotationsToggle: toolbarOpts.annotationsToggle ?? true,
         navigatorToggle: toolbarOpts.navigatorToggle ?? true,
         annotationsVisible: config.showAnnotations ?? true,

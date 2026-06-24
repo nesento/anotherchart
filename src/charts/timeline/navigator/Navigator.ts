@@ -34,6 +34,7 @@ export class Navigator {
   private readonly handleColor: string;
 
   private readonly canvas: HTMLCanvasElement;
+  private inner!: HTMLElement; // holds canvas + overlay; inset to align with the main plot
   private overlay!: HTMLElement;
   private leftShade!: HTMLElement;
   private rightShade!: HTMLElement;
@@ -100,6 +101,12 @@ export class Navigator {
     this.chart?.resize();
   }
 
+  /** Inset the plot region (px) so it lines up with the main chart's plot area. */
+  setInsets(left: number, right: number): void {
+    this.inner.style.left = `${left}px`;
+    this.inner.style.right = `${right}px`;
+  }
+
   destroy(): void {
     if (this.rafId) cancelAnimationFrame(this.rafId);
     this.cleanupDrag?.();
@@ -116,8 +123,12 @@ export class Navigator {
     mount.style.userSelect = 'none';
     mount.style.touchAction = 'none';
 
+    // Inner plot region; left/right are adjusted by setInsets() to line the
+    // navigator up with the main chart's plot area (excluding its Y-axes).
+    this.inner = el('position:absolute;top:0;bottom:0;left:0;right:0;');
+
     this.canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;';
-    mount.appendChild(this.canvas);
+    this.inner.appendChild(this.canvas);
 
     this.overlay = el('position:absolute;inset:0;');
 
@@ -137,7 +148,8 @@ export class Navigator {
     this.rightHandle = el(handle);
 
     this.overlay.append(this.leftShade, this.rightShade, this.windowEl, this.leftHandle, this.rightHandle);
-    mount.appendChild(this.overlay);
+    this.inner.appendChild(this.overlay);
+    mount.appendChild(this.inner);
 
     this.leftHandle.addEventListener('pointerdown', (e) => this.startDrag(e, 'left'));
     this.rightHandle.addEventListener('pointerdown', (e) => this.startDrag(e, 'right'));

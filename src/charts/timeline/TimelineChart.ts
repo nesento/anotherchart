@@ -57,7 +57,13 @@ export class TimelineChart extends BaseChart<TimelineEvents> {
     this.engine = new ChartEngine(
       mainMount,
       (payload) => this.emit('markerActive', payload),
-      { showAnnotations: config.showAnnotations, maxTimeTicks: config.maxTimeTicks },
+      {
+        showAnnotations: config.showAnnotations,
+        maxTimeTicks: config.maxTimeTicks,
+        xLabelBackground: config.xLabelBackground,
+        // Keep the navigator's plot lined up with the main chart's plot area.
+        onLayout: (insets) => this.navigator?.setInsets(insets.left, insets.right),
+      },
     );
     this.engine.render(this.datasets);
     this.engine.setAnnotations(this.annotations);
@@ -70,6 +76,10 @@ export class TimelineChart extends BaseChart<TimelineEvents> {
           onRangeChange: (start, end) => this.handleNavigatorDrag(start, end),
         })
       : null;
+
+    // Initial alignment (the first afterLayout fired before the navigator existed).
+    const insets = this.engine.getInsets();
+    if (insets) this.navigator?.setInsets(insets.left, insets.right);
 
     // --- Toolbar ---
     // rangePresets: undefined -> intelligent defaults, array -> custom, false -> hidden.

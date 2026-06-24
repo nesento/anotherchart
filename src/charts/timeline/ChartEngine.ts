@@ -26,6 +26,18 @@ const defaultGenerateLabels = Chart.defaults.plugins.legend.labels.generateLabel
 export interface EngineOptions {
   showAnnotations?: boolean;
   maxTimeTicks?: number;
+  /** Background color behind the x-axis labels. `true` = light gray. */
+  xLabelBackground?: boolean | string;
+  /** Called after layout with the plot insets, so the navigator can align. */
+  onLayout?: (insets: { left: number; right: number }) => void;
+}
+
+const DEFAULT_X_LABEL_BG = '#f3f4f6';
+
+function resolveXLabelBg(opt: boolean | string | undefined): string | null {
+  if (opt === true) return DEFAULT_X_LABEL_BG;
+  if (typeof opt === 'string') return opt;
+  return null;
 }
 
 // Adds breathing room between the legend and the plot area by padding the
@@ -54,6 +66,8 @@ export class ChartEngine {
   private chart: Chart | null = null;
   private readonly markerState: MarkerState;
   private readonly maxTimeTicks: number;
+  private readonly xLabelBackground: string | null;
+  private readonly onLayout?: (insets: { left: number; right: number }) => void;
 
   constructor(
     container: HTMLElement,
@@ -63,11 +77,19 @@ export class ChartEngine {
     this.canvas = document.createElement('canvas');
     container.appendChild(this.canvas);
     this.maxTimeTicks = options.maxTimeTicks ?? 8;
+    this.xLabelBackground = resolveXLabelBg(options.xLabelBackground);
+    this.onLayout = options.onLayout;
     this.markerState = {
       annotations: [],
       onActive: onMarkerActive,
       visible: options.showAnnotations ?? true,
     };
+  }
+
+  /** Plot-area insets (px): left axis width and right axis width. */
+  getInsets(): { left: number; right: number } | null {
+    if (!this.chart) return null;
+    return { left: this.chart.chartArea.left, right: this.chart.width - this.chart.chartArea.right };
   }
 
   /** Replace annotations and repaint flags without rebuilding the chart. */
@@ -121,6 +143,26 @@ export class ChartEngine {
     this.canvas.remove();
   }
 
+  // Reports plot insets after layout (for navigator alignment) and paints the
+  // optional background band behind the x-axis labels.
+  private layoutAndBackgroundPlugin(): Plugin {
+    return {
+      id: 'anotherchartLayout',
+      afterLayout: (chart: Chart): void => {
+        this.onLayout?.({ left: chart.chartArea.left, right: chart.width - chart.chartArea.right });
+      },
+      beforeDraw: (chart: Chart): void => {
+        if (!this.xLabelBackground) return;
+        const ctx = chart.ctx;
+        const top = chart.chartArea.bottom;
+        ctx.save();
+        ctx.fillStyle = this.xLabelBackground;
+        ctx.fillRect(0, top, chart.width, chart.height - top);
+        ctx.restore();
+      },
+    };
+  }
+
   private buildConfig(
     data: ChartConfiguration['data'],
     yScales: Record<string, unknown>,
@@ -129,7 +171,11 @@ export class ChartEngine {
       // Base type; per-dataset `type` (line|bar) overrides this for mixed charts.
       type: 'line',
       data,
-      plugins: [createMarkerPlugin(this.markerState), legendSpacingPlugin],
+      plugins: [
+        createMarkerPlugin(this.markerState),
+        legendSpacingPlugin,
+        this.layoutAndBackgroundPlugin(),
+      ],
       options: {
         responsive: true,
         maintainAspectRatio: false,

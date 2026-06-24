@@ -120,6 +120,8 @@ export interface TimelineConfig extends BaseChartConfig {
   showAnnotations?: boolean;
   /** Max number of time-axis labels before intelligent thinning. Default 8. */
   maxTimeTicks?: number;
+  /** Background color band behind the x-axis labels. `true` = light gray. */
+  xLabelBackground?: boolean | string;
   /** Built-in top toolbar. `true` for defaults, or an object to configure it. */
   toolbar?: boolean | ToolbarOptions;
 }

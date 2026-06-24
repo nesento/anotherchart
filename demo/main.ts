@@ -66,6 +66,7 @@ const chart = new TimelineChart('#chart', {
   ...mixed,
   navigator: true,
   onMarkerActive: showMarker,
+  xLabelBackground: '#f1f5f9', // band behind the x-axis date labels
   // Built-in toolbar: intelligent range presets + custom-text toggles.
   toolbar: {
     annotationsToggle: { onText: 'Hide comments', offText: 'Show comments' },

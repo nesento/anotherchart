@@ -83,7 +83,9 @@ const chart = new TimelineChart('#chart', {
   `yAxisGroup` to force series onto a shared axis.
 - **Navigator**: the strip below the chart shows 100% of the data; drag its
   handles to resize the window or drag the window body to pan. It drives the main
-  chart's visible range.
+  chart's visible range, shows a minimal time axis, and **auto-aligns its plot
+  edges to the main chart's plot area** (so the handles line up under the data,
+  not under the Y-axis).
 - **Annotations**: lettered flags are painted on the canvas and anchored to a
   series' line. Hover/click fires `onMarkerActive` with the payload — **the
   library never renders the comment UI**, keeping styling fully in your hands.
@@ -106,6 +108,7 @@ const chart = new TimelineChart('#chart', {
 | `onMarkerActive` | `(m: AnnotationPayload) => void`       | Hover/click on a flag. |
 | `showAnnotations`| `boolean`                              | Initial flag visibility (default `true`). |
 | `maxTimeTicks`   | `number`                               | Max time-axis labels before thinning (default `8`). |
+| `xLabelBackground`| `boolean \| string`                   | Background band behind x-axis labels (`true` = light gray). |
 | `toolbar`        | `boolean \| ToolbarOptions`            | Built-in top toolbar (range presets + toggles). |
 
 ### Toolbar (`toolbar`)

@@ -204,11 +204,21 @@ export class ChartEngine {
               pointStyle: 'circle',
               boxWidth: 8,
               boxHeight: 8,
-              // Force the dot fill to the series color (so gradient-filled
-              // datasets still get a solid legend swatch).
+              // Force the dot to the series LINE color (borderColor). Without
+              // this, point-style swatches pick up per-point styling — e.g. a
+              // white pointBorderColor from highlightLastPoint would render the
+              // dot white/invisible, and gradient fills give a faded swatch.
               generateLabels: (chart): ReturnType<typeof defaultGenerateLabels> => {
                 const items = defaultGenerateLabels(chart);
-                for (const item of items) item.fillStyle = item.strokeStyle as string;
+                items.forEach((item, i) => {
+                  const ds = chart.data.datasets[item.datasetIndex ?? i] as
+                    | { borderColor?: unknown }
+                    | undefined;
+                  const color =
+                    typeof ds?.borderColor === 'string' ? ds.borderColor : (item.strokeStyle as string);
+                  item.fillStyle = color;
+                  item.strokeStyle = color;
+                });
                 return items;
               },
             },

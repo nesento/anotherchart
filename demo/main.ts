@@ -29,7 +29,7 @@ const mixed: Preset = {
       fill: 'gradient', // shaded area fading down
       highlightLastPoint: true, // dot at the latest value
     },
-    { id: 'traffic', type: 'bar', label: 'Web traffic (clicks)', data: series('2026-01-01', 30, 80, 40) },
+    { id: 'traffic', type: 'bar', label: 'Web traffic (clicks)', color: '#3b82f6', data: series('2026-01-01', 30, 80, 40) },
   ],
   annotations: [
     { id: 'm-a', datasetId: 'sales', timestamp: '2026-01-05', label: 'A', color: '#16a34a', title: 'Campaign launch', body: 'Spring promo went live across all channels.' },

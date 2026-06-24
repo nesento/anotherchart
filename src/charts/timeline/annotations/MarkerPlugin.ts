@@ -177,14 +177,16 @@ function drawFlag(ctx: CanvasRenderingContext2D, flag: PlacedFlag): void {
   ctx.lineTo(ax, flag.bottom);
   ctx.stroke();
 
-  // Head (rounded square badge)
+  // Head (rounded square badge) — per-annotation colors with sensible defaults.
+  const headColor = flag.annotation.color ?? '#1e293b';
+  const textColor = flag.annotation.textColor ?? '#ffffff';
   const left = ax - flag.halfWidth;
-  ctx.fillStyle = '#1e293b';
+  ctx.fillStyle = headColor;
   roundRect(ctx, left, flag.top, FLAG_W, FLAG_HEIGHT, 4);
   ctx.fill();
 
   // Letter
-  ctx.fillStyle = '#ffffff';
+  ctx.fillStyle = textColor;
   ctx.font = '600 11px system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';

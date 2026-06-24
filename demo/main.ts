@@ -32,11 +32,11 @@ const mixed: Preset = {
     { id: 'traffic', type: 'bar', label: 'Web traffic (clicks)', data: series('2026-01-01', 30, 80, 40) },
   ],
   annotations: [
-    { id: 'm-a', datasetId: 'sales', timestamp: '2026-01-05', label: 'A', title: 'Campaign launch', body: 'Spring promo went live across all channels.' },
-    { id: 'm-b', datasetId: 'sales', timestamp: '2026-01-12', label: 'B', title: 'Price change', body: 'Introduced tiered pricing.' },
-    { id: 'm-h', datasetId: 'sales', timestamp: '2026-01-20', label: 'H', title: 'Deploy v2.1', body: 'Checkout rewrite shipped.' },
-    { id: 'm-i', datasetId: 'sales', timestamp: '2026-01-20', label: 'I', title: 'Incident', body: 'Brief payment outage, resolved in 14 min.' },
-    { id: 'm-c', datasetId: 'traffic', timestamp: '2026-01-26', label: 'C', title: 'Press mention', body: 'Featured in a major newsletter; traffic spiked.' },
+    { id: 'm-a', datasetId: 'sales', timestamp: '2026-01-05', label: 'A', color: '#16a34a', title: 'Campaign launch', body: 'Spring promo went live across all channels.' },
+    { id: 'm-b', datasetId: 'sales', timestamp: '2026-01-12', label: 'B', color: '#d97706', title: 'Price change', body: 'Introduced tiered pricing.' },
+    { id: 'm-h', datasetId: 'sales', timestamp: '2026-01-20', label: 'H', color: '#dc2626', title: 'Deploy v2.1', body: 'Checkout rewrite shipped.' },
+    { id: 'm-i', datasetId: 'sales', timestamp: '2026-01-20', label: 'I', color: '#2563eb', title: 'Incident', body: 'Brief payment outage, resolved in 14 min.' },
+    { id: 'm-c', datasetId: 'traffic', timestamp: '2026-01-26', label: 'C', color: '#7c3aed', title: 'Press mention', body: 'Featured in a major newsletter; traffic spiked.' },
   ],
 };
 

@@ -59,6 +59,10 @@ export interface Annotation {
   timestamp: Timestamp;
   /** Short glyph painted on the canvas, e.g. "A". */
   label: string;
+  /** Flag badge background color. Default dark slate. */
+  color?: string;
+  /** Flag label text color. Default white. */
+  textColor?: string;
   /** Forwarded to onMarkerActive; not painted. */
   title?: string;
   /** Full comment body — rendered by the host app's HTML, not the canvas. */

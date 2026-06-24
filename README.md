@@ -87,7 +87,8 @@ const chart = new TimelineChart('#chart', {
   edges to the main chart's plot area** (so the handles line up under the data,
   not under the Y-axis).
 - **Annotations**: lettered flags are painted on the canvas and anchored to a
-  series' line. Hover/click fires `onMarkerActive` with the payload — **the
+  series' line. Each flag can set its own badge `color` and `textColor`.
+  Hover/click fires `onMarkerActive` with the payload — **the
   library never renders the comment UI**, keeping styling fully in your hands.
   Flags within 16px auto-stack vertically. Flags ride along with their series —
   hiding a series in the legend hides its flags — and `setAnnotationsVisible()`

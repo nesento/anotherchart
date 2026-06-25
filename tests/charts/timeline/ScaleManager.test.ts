@@ -1,12 +1,14 @@
 import { describe, it, expect } from 'vitest';
 import { buildScales } from '../../../src/charts/timeline/ScaleManager';
-import type { Dataset } from '../../../src/charts/timeline/types';
+import type { NormalizedSeries } from '../../../src/charts/timeline/series';
 
-const ds = (id: string, values: number[], yAxisGroup?: string): Dataset => ({
+const ds = (id: string, values: number[], yAxisGroup?: string): NormalizedSeries => ({
   id,
   type: 'line',
+  label: id,
+  color: '#000',
   yAxisGroup,
-  data: values.map((value, i) => ({ timestamp: i * 1000, value })),
+  points: values.map((y, i) => ({ x: i * 1000, y })),
 });
 
 describe('buildScales', () => {

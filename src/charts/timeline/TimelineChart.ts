@@ -4,7 +4,7 @@ import { ChartEngine } from './ChartEngine';
 import { Navigator } from './navigator/Navigator';
 import { Toolbar } from './controls/Toolbar';
 import { defaultRangePresets } from './controls/presets';
-import { computeTimeDomain } from './DataPipeline';
+import { normalizeSeries, computeTimeDomain, type NormalizedSeries } from './series';
 import { resolveConfig, type ResolvedConfig } from './config';
 import { toEpochMs } from '../../shared/time';
 import type { Annotation, Dataset, TimelineConfig, TimelineEvents } from './types';
@@ -24,6 +24,7 @@ export class TimelineChart extends BaseChart<TimelineEvents> {
   private readonly toolbar: Toolbar | null;
   private readonly toolbarUsesDefaultPresets: boolean;
   private datasets: Dataset[];
+  private normalized: NormalizedSeries[]; // parsed once; shared by every consumer
   private annotations: Annotation[];
   private navigatorVisible = true;
 
@@ -31,6 +32,7 @@ export class TimelineChart extends BaseChart<TimelineEvents> {
     super(target);
     const cfg = resolveConfig(config);
     this.datasets = cfg.datasets;
+    this.normalized = normalizeSeries(this.datasets);
     this.annotations = cfg.annotations;
     this.toolbarUsesDefaultPresets = cfg.toolbar.usesDefaultPresets;
 
@@ -50,13 +52,13 @@ export class TimelineChart extends BaseChart<TimelineEvents> {
       // Keep the navigator's plot lined up with the main chart's plot area.
       onLayout: (insets) => this.navigator?.setInsets(insets.left, insets.right),
     });
-    this.engine.render(this.datasets);
+    this.engine.render(this.normalized);
     this.engine.setAnnotations(this.annotations);
 
     this.navigator = navMount
       ? new Navigator({
           mount: navMount,
-          datasets: this.datasets,
+          series: this.normalized,
           options: cfg.navigator.options,
           onRangeChange: (start, end) => this.handleNavigatorDrag(start, end),
         })
@@ -125,7 +127,7 @@ export class TimelineChart extends BaseChart<TimelineEvents> {
 
   /** Show the last `durationMs` of data (a range preset). */
   applyLastRange(durationMs: number): this {
-    const { min, max } = computeTimeDomain(this.datasets);
+    const { min, max } = computeTimeDomain(this.normalized);
     return this.setSubrange(Math.max(min, max - durationMs), max);
   }
 
@@ -137,8 +139,9 @@ export class TimelineChart extends BaseChart<TimelineEvents> {
   }
 
   update(): this {
-    this.engine.render(this.datasets);
-    this.navigator?.render(this.datasets);
+    this.normalized = normalizeSeries(this.datasets);
+    this.engine.render(this.normalized);
+    this.navigator?.render(this.normalized);
     if (this.toolbar && this.toolbarUsesDefaultPresets) {
       this.toolbar.setPresets(defaultRangePresets(this.dataSpan()));
     }
@@ -180,7 +183,7 @@ export class TimelineChart extends BaseChart<TimelineEvents> {
 
   /** Total time span of the current data, in ms. */
   private dataSpan(): number {
-    const { min, max } = computeTimeDomain(this.datasets);
+    const { min, max } = computeTimeDomain(this.normalized);
     return max - min;
   }
 }

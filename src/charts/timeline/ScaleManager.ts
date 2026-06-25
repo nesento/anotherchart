@@ -1,4 +1,4 @@
-import type { Dataset } from './types';
+import type { NormalizedSeries } from './series';
 
 /**
  * Decides how series map onto Y-axes so datasets with very different magnitudes
@@ -25,29 +25,29 @@ export interface ScaleResult {
   yScales: Record<string, YScaleConfig>;
 }
 
-function maxAbs(ds: Dataset): number {
+function maxAbs(series: NormalizedSeries): number {
   let max = 0;
-  for (const point of ds.data) {
-    const abs = Math.abs(point.value);
+  for (const point of series.points) {
+    const abs = Math.abs(point.y);
     if (abs > max) max = abs;
   }
   return max;
 }
 
-function axisIdFor(ds: Dataset): string {
-  if (ds.yAxisGroup) return `y-group-${ds.yAxisGroup}`;
-  const max = maxAbs(ds);
+function axisIdFor(series: NormalizedSeries): string {
+  if (series.yAxisGroup) return `y-group-${series.yAxisGroup}`;
+  const max = maxAbs(series);
   const bucket = max <= 0 ? 0 : Math.floor(Math.log10(max));
   return `y-mag-${bucket}`;
 }
 
-export function buildScales(datasets: Dataset[]): ScaleResult {
+export function buildScales(series: NormalizedSeries[]): ScaleResult {
   const axisFor = new Map<string, string>();
   const order: string[] = []; // axis ids in first-seen order
 
-  for (const ds of datasets) {
-    const id = axisIdFor(ds);
-    axisFor.set(ds.id, id);
+  for (const s of series) {
+    const id = axisIdFor(s);
+    axisFor.set(s.id, id);
     if (!order.includes(id)) order.push(id);
   }
 

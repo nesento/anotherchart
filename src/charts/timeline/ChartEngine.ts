@@ -10,8 +10,9 @@ import {
 // Registers the date-fns time adapter so the consumer never configures one.
 import 'chartjs-adapter-date-fns';
 
-import type { Annotation, Dataset, AnnotationPayload } from './types';
+import type { Annotation, AnnotationPayload } from './types';
 import type { Timestamp } from '../../core/types';
+import type { NormalizedSeries } from './series';
 import { toEpochMs } from '../../shared/time';
 import { buildChartData } from './DataPipeline';
 import { createMarkerPlugin, type MarkerState } from './annotations/MarkerPlugin';
@@ -105,19 +106,26 @@ export class ChartEngine {
     this.chart?.update('none');
   }
 
-  render(datasets: Dataset[]): void {
-    const { datasets: chartDatasets, scales } = buildChartData(datasets);
+  render(series: NormalizedSeries[]): void {
+    const { datasets: chartDatasets, scales } = buildChartData(series);
     const data = { datasets: chartDatasets };
 
     if (!this.chart) {
       this.chart = new Chart(this.canvas, this.buildConfig(data, scales.yScales));
-    } else {
-      // Preserve any active subrange across data updates.
-      const x = this.chart.options.scales?.x;
-      this.chart.data = data;
-      this.chart.options.scales = { x, ...scales.yScales } as ChartOptions['scales'];
-      this.chart.update();
+      return;
     }
+
+    // Rebuild the scale options from a FRESH x config (preserving any active
+    // subrange). Reusing the previously-resolved x scale object makes Chart.js
+    // log "Ignoring resolver passed as options for scale: x".
+    const prevX = this.chart.options.scales?.x as { min?: unknown; max?: unknown } | undefined;
+    const x = this.xScaleConfig();
+    if (prevX?.min != null) x.min = prevX.min;
+    if (prevX?.max != null) x.max = prevX.max;
+
+    this.chart.data = data;
+    this.chart.options.scales = { x, ...scales.yScales } as ChartOptions['scales'];
+    this.chart.update();
   }
 
   setSubrange(start: Timestamp, end: Timestamp): void {
@@ -142,6 +150,20 @@ export class ChartEngine {
     this.chart?.destroy();
     this.chart = null;
     this.canvas.remove();
+  }
+
+  // Fresh x-axis (time) scale config. Built anew on every render so we never
+  // feed a previously-resolved scale object back to Chart.js. `min`/`max` are
+  // layered on top by the caller to preserve an active subrange.
+  private xScaleConfig(): Record<string, unknown> {
+    return {
+      type: 'time',
+      // Thin labels to avoid crowding; afterBuildTicks keeps first+last.
+      ticks: { autoSkip: false, maxRotation: 0 },
+      afterBuildTicks: (axis: Scale): void => {
+        axis.ticks = decimateKeepingEnds(axis.ticks as Tick[], this.maxTimeTicks);
+      },
+    };
   }
 
   // Reports plot insets after layout (for navigator alignment) and paints the
@@ -182,14 +204,7 @@ export class ChartEngine {
         maintainAspectRatio: false,
         parsing: false, // data is already {x: epochMs, y: value}
         scales: {
-          x: {
-            type: 'time',
-            // Thin labels to avoid crowding; afterBuildTicks keeps first+last.
-            ticks: { autoSkip: false, maxRotation: 0 },
-            afterBuildTicks: (axis: Scale): void => {
-              axis.ticks = decimateKeepingEnds(axis.ticks as Tick[], this.maxTimeTicks);
-            },
-          },
+          x: this.xScaleConfig(),
           ...yScales,
         } as ChartOptions['scales'],
         // Shared crosshair tooltip: one box listing every series at the cursor X.

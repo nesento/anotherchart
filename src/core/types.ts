@@ -6,8 +6,9 @@
 /** Epoch milliseconds (number) or any Date.parse-able string. */
 export type Timestamp = number | string;
 
-/** Container-level options common to all charts. Extended per chart type. */
-export interface BaseChartConfig {
-  /** Reserved for future shared options (theme, locale, ...). */
-  readonly _?: never;
-}
+/**
+ * Container-level options common to all chart types. Intentionally empty for
+ * now; each chart type extends it with its own options.
+ */
+// eslint-disable-next-line @typescript-eslint/no-empty-interface
+export interface BaseChartConfig {}

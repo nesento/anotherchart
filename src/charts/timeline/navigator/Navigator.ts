@@ -1,10 +1,10 @@
 import { Chart, type ChartOptions, type ChartDataset, registerables } from 'chart.js';
 import 'chartjs-adapter-date-fns';
 
-import type { Dataset, NavigatorOptions } from '../types';
+import type { NavigatorOptions } from '../types';
+import type { NormalizedSeries } from '../series';
 import { toEpochMs } from '../../../shared/time';
-import { colorAt } from '../../../shared/color';
-import { computeTimeDomain } from '../DataPipeline';
+import { computeTimeDomain } from '../series';
 import { windowToRange, rangeToWindow, type TimeDomain } from './range';
 
 Chart.register(...registerables); // idempotent; safe if already registered
@@ -16,7 +16,7 @@ type DragKind = 'left' | 'right' | 'window';
 
 export interface NavigatorDeps {
   mount: HTMLElement;
-  datasets: Dataset[];
+  series: NormalizedSeries[];
   options: NavigatorOptions;
   /** Called with absolute timestamps as the window moves (FR-3.3). */
   onRangeChange: (start: number, end: number) => void;
@@ -57,7 +57,7 @@ export class Navigator {
     this.canvas = document.createElement('canvas');
 
     this.buildDom();
-    this.render(deps.datasets);
+    this.render(deps.series);
 
     if (deps.options.initialRange) {
       const [s, e] = deps.options.initialRange;
@@ -67,9 +67,9 @@ export class Navigator {
   }
 
   /** (Re)build the mini chart and recompute the domain. */
-  render(datasets: Dataset[]): void {
-    this.domain = computeTimeDomain(datasets);
-    const data = { datasets: toMiniDatasets(datasets) };
+  render(series: NormalizedSeries[]): void {
+    this.domain = computeTimeDomain(series);
+    const data = { datasets: toMiniDatasets(series) };
 
     if (!this.chart) {
       this.chart = new Chart(this.canvas, { type: 'line', data, options: miniOptions() });
@@ -232,23 +232,22 @@ function clamp(v: number, min: number, max: number): number {
   return v < min ? min : v > max ? max : v;
 }
 
-/** Each series normalized to [0,1] so all are visible in the silhouette. */
-function toMiniDatasets(datasets: Dataset[]): ChartDataset[] {
-  return datasets.map((ds, i) => {
+/** Each series min-max normalized to [0,1] so all are visible in the silhouette. */
+function toMiniDatasets(series: NormalizedSeries[]): ChartDataset[] {
+  return series.map((s) => {
     let min = Infinity;
     let max = -Infinity;
-    for (const p of ds.data) {
-      if (p.value < min) min = p.value;
-      if (p.value > max) max = p.value;
+    for (const p of s.points) {
+      if (p.y < min) min = p.y;
+      if (p.y > max) max = p.y;
     }
     const span = max - min || 1;
-    const color = ds.color ?? colorAt(i);
-    const points = ds.data.map((p) => ({ x: toEpochMs(p.timestamp), y: (p.value - min) / span }));
+    const points = s.points.map((p) => ({ x: p.x, y: (p.y - min) / span }));
 
     return {
       type: 'line',
       data: points as unknown as ChartDataset['data'],
-      borderColor: color,
+      borderColor: s.color,
       borderWidth: 1,
       pointRadius: 0,
       fill: false,

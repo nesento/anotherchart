@@ -3,6 +3,9 @@ dist/
 .demo-server.pid
 *.log
 
+# Archived / shelved docs (kept locally, out of version control)
+.archive/
+
 # Editor / OS
 .DS_Store
 Thumbs.db

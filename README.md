@@ -10,10 +10,6 @@ pinned lettered annotations whose comments render in *your* HTML.
 
 > Built so new chart types (e.g. sankey) drop into `src/charts/<type>/` without
 > touching existing code. See [ARCHITECTURE.md](ARCHITECTURE.md).
->
-> AnotherChart is a **curated facade** over Chart.js — it exposes a deliberate
-> subset, not the full Chart.js surface. For how to extend past it (first-class
-> options vs. proposed escape hatches), see [EXTENSIBILITY.md](EXTENSIBILITY.md).
 
 ---
 

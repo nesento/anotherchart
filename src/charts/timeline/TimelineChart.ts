@@ -5,15 +5,9 @@ import { Navigator } from './navigator/Navigator';
 import { Toolbar } from './controls/Toolbar';
 import { defaultRangePresets } from './controls/presets';
 import { computeTimeDomain } from './DataPipeline';
+import { resolveConfig, type ResolvedConfig } from './config';
 import { toEpochMs } from '../../shared/time';
-import type {
-  Annotation,
-  Dataset,
-  NavigatorOptions,
-  TimelineConfig,
-  TimelineEvents,
-  ToolbarOptions,
-} from './types';
+import type { Annotation, Dataset, TimelineConfig, TimelineEvents } from './types';
 
 /**
  * Public facade for the timeline / multi-dimensional time-series chart.
@@ -35,36 +29,27 @@ export class TimelineChart extends BaseChart<TimelineEvents> {
 
   constructor(target: HTMLElement | string, config: TimelineConfig = {}) {
     super(target);
-    this.datasets = config.datasets ?? [];
-    this.annotations = config.annotations ?? [];
+    const cfg = resolveConfig(config);
+    this.datasets = cfg.datasets;
+    this.annotations = cfg.annotations;
+    this.toolbarUsesDefaultPresets = cfg.toolbar.usesDefaultPresets;
 
-    if (config.onMarkerActive) {
-      this.on('markerActive', config.onMarkerActive);
+    if (cfg.onMarkerActive) {
+      this.on('markerActive', cfg.onMarkerActive);
     }
 
-    // Resolve toolbar / navigator enablement.
-    const toolbarEnabled = !!config.toolbar;
-    const toolbarOpts: ToolbarOptions = typeof config.toolbar === 'object' ? config.toolbar : {};
-    const navToggleEnabled = toolbarEnabled && toolbarOpts.navigatorToggle !== false;
-    const navEnabled = !!config.navigator || navToggleEnabled;
-
-    // --- Layout ---
-    const { root, toolbarMount, mainMount, navMount } = buildLayout(toolbarEnabled, navEnabled, config.navigator);
+    const { root, toolbarMount, mainMount, navMount } = buildLayout(cfg);
     this.root = root;
     this.navMount = navMount;
     this.container.appendChild(root);
 
-    this.engine = new ChartEngine(
-      mainMount,
-      (payload) => this.emit('markerActive', payload),
-      {
-        showAnnotations: config.showAnnotations,
-        maxTimeTicks: config.maxTimeTicks,
-        xLabelBackground: config.xLabelBackground,
-        // Keep the navigator's plot lined up with the main chart's plot area.
-        onLayout: (insets) => this.navigator?.setInsets(insets.left, insets.right),
-      },
-    );
+    this.engine = new ChartEngine(mainMount, (payload) => this.emit('markerActive', payload), {
+      showAnnotations: cfg.showAnnotations,
+      maxTimeTicks: cfg.maxTimeTicks,
+      xLabelBackground: cfg.xLabelBackground,
+      // Keep the navigator's plot lined up with the main chart's plot area.
+      onLayout: (insets) => this.navigator?.setInsets(insets.left, insets.right),
+    });
     this.engine.render(this.datasets);
     this.engine.setAnnotations(this.annotations);
 
@@ -72,7 +57,7 @@ export class TimelineChart extends BaseChart<TimelineEvents> {
       ? new Navigator({
           mount: navMount,
           datasets: this.datasets,
-          options: toNavigatorOptions(config.navigator),
+          options: cfg.navigator.options,
           onRangeChange: (start, end) => this.handleNavigatorDrag(start, end),
         })
       : null;
@@ -81,32 +66,7 @@ export class TimelineChart extends BaseChart<TimelineEvents> {
     const insets = this.engine.getInsets();
     if (insets) this.navigator?.setInsets(insets.left, insets.right);
 
-    // --- Toolbar ---
-    // rangePresets: undefined -> intelligent defaults, array -> custom, false -> hidden.
-    const rangeEnabled = toolbarOpts.rangePresets !== false;
-    this.toolbarUsesDefaultPresets = rangeEnabled && !Array.isArray(toolbarOpts.rangePresets);
-    if (toolbarEnabled && toolbarMount) {
-      const { min, max } = computeTimeDomain(this.datasets);
-      const presets = !rangeEnabled
-        ? null
-        : Array.isArray(toolbarOpts.rangePresets)
-          ? toolbarOpts.rangePresets
-          : defaultRangePresets(max - min);
-      this.toolbar = new Toolbar({
-        mount: toolbarMount,
-        presets,
-        annotationsToggle: toolbarOpts.annotationsToggle ?? true,
-        navigatorToggle: toolbarOpts.navigatorToggle ?? true,
-        annotationsVisible: config.showAnnotations ?? true,
-        navigatorVisible: this.navigatorVisible,
-        onSelectRange: (durationMs) =>
-          durationMs == null ? this.resetSubrange() : this.applyLastRange(durationMs),
-        onToggleAnnotations: (visible) => this.setAnnotationsVisible(visible),
-        onToggleNavigator: (visible) => this.setNavigatorVisible(visible),
-      });
-    } else {
-      this.toolbar = null;
-    }
+    this.toolbar = toolbarMount ? this.buildToolbar(toolbarMount, cfg) : null;
   }
 
   /** Replace all series. */
@@ -180,8 +140,7 @@ export class TimelineChart extends BaseChart<TimelineEvents> {
     this.engine.render(this.datasets);
     this.navigator?.render(this.datasets);
     if (this.toolbar && this.toolbarUsesDefaultPresets) {
-      const { min, max } = computeTimeDomain(this.datasets);
-      this.toolbar.setPresets(defaultRangePresets(max - min));
+      this.toolbar.setPresets(defaultRangePresets(this.dataSpan()));
     }
     return this;
   }
@@ -199,17 +158,34 @@ export class TimelineChart extends BaseChart<TimelineEvents> {
     this.engine.setSubrange(start, end);
     this.toolbar?.clearActiveRange();
   }
+
+  private buildToolbar(mount: HTMLElement, cfg: ResolvedConfig): Toolbar {
+    const presets =
+      cfg.toolbar.rangePresets ??
+      (cfg.toolbar.usesDefaultPresets ? defaultRangePresets(this.dataSpan()) : null);
+
+    return new Toolbar({
+      mount,
+      presets,
+      annotationsToggle: cfg.toolbar.annotationsToggle,
+      navigatorToggle: cfg.toolbar.navigatorToggle,
+      annotationsVisible: cfg.showAnnotations,
+      navigatorVisible: this.navigatorVisible,
+      onSelectRange: (durationMs) =>
+        durationMs == null ? this.resetSubrange() : this.applyLastRange(durationMs),
+      onToggleAnnotations: (visible) => this.setAnnotationsVisible(visible),
+      onToggleNavigator: (visible) => this.setNavigatorVisible(visible),
+    });
+  }
+
+  /** Total time span of the current data, in ms. */
+  private dataSpan(): number {
+    const { min, max } = computeTimeDomain(this.datasets);
+    return max - min;
+  }
 }
 
-function toNavigatorOptions(nav: TimelineConfig['navigator']): NavigatorOptions {
-  return typeof nav === 'object' ? nav : {};
-}
-
-function buildLayout(
-  toolbarEnabled: boolean,
-  navEnabled: boolean,
-  nav: TimelineConfig['navigator'],
-): {
+function buildLayout(cfg: ResolvedConfig): {
   root: HTMLElement;
   toolbarMount: HTMLElement | null;
   mainMount: HTMLElement;
@@ -219,7 +195,7 @@ function buildLayout(
   root.style.cssText = 'display:flex;flex-direction:column;height:100%;width:100%;';
 
   let toolbarMount: HTMLElement | null = null;
-  if (toolbarEnabled) {
+  if (cfg.toolbar.enabled) {
     toolbarMount = document.createElement('div');
     toolbarMount.style.cssText = 'flex:0 0 auto;';
     root.appendChild(toolbarMount);
@@ -230,8 +206,8 @@ function buildLayout(
   root.appendChild(mainMount);
 
   let navMount: HTMLElement | null = null;
-  if (navEnabled) {
-    const height = toNavigatorOptions(nav).height ?? 72;
+  if (cfg.navigator.enabled) {
+    const height = cfg.navigator.options.height ?? 72;
     navMount = document.createElement('div');
     navMount.style.cssText = `position:relative;flex:0 0 auto;height:${height}px;margin-top:8px;`;
     root.appendChild(navMount);

@@ -1,5 +1,5 @@
-import type { ChartDataset, ScriptableContext } from 'chart.js';
-import type { Dataset } from './types';
+import type { ChartDataset, PointStyle, ScriptableContext } from 'chart.js';
+import type { Dataset, SeriesType } from './types';
 import { toEpochMs } from '../../shared/time';
 import { colorAt, hexToRgba } from '../../shared/color';
 import { buildScales, type ScaleResult } from './ScaleManager';
@@ -7,6 +7,40 @@ import { buildScales, type ScaleResult } from './ScaleManager';
 export interface PipelineResult {
   datasets: ChartDataset[];
   scales: ScaleResult;
+}
+
+type XYPoint = { x: number; y: number };
+type ScriptableNumber = (ctx: ScriptableContext<'line'>) => number;
+type ScriptableColor = (ctx: ScriptableContext<'line'>) => CanvasGradient | string;
+
+/**
+ * The exact set of Chart.js dataset fields we populate, fully typed so every
+ * assignment in {@link buildDataset} is checked. `_acId` is our own tag, so the
+ * object isn't a Chart.js `ChartDataset` until the single, documented cast at
+ * the boundary (Chart.js's dataset type is a union keyed on `type`, which a
+ * mixed line/bar builder can't satisfy structurally).
+ */
+interface BuiltDataset {
+  type: SeriesType;
+  label: string;
+  data: XYPoint[];
+  borderColor: string;
+  backgroundColor: string | ScriptableColor;
+  yAxisID: string | undefined;
+  /** Original dataset id, so the marker plugin can map annotations -> series. */
+  _acId: string;
+  tension?: number;
+  cubicInterpolationMode?: 'default' | 'monotone';
+  stepped?: boolean | 'before' | 'after' | 'middle';
+  fill?: 'origin' | false;
+  borderWidth?: number;
+  borderDash?: number[];
+  pointStyle?: PointStyle;
+  pointRadius?: number | ScriptableNumber;
+  pointHoverRadius?: number | ScriptableNumber;
+  pointBackgroundColor?: string;
+  pointBorderColor?: string;
+  pointBorderWidth?: number;
 }
 
 /**
@@ -24,17 +58,17 @@ export function buildChartData(datasets: Dataset[]): PipelineResult {
 
 function buildDataset(ds: Dataset, index: number, yAxisID: string | undefined): ChartDataset {
   const color = ds.color ?? colorAt(index);
-  const points = ds.data.map((p) => ({ x: toEpochMs(p.timestamp), y: p.value }));
+  const points: XYPoint[] = ds.data.map((p) => ({ x: toEpochMs(p.timestamp), y: p.value }));
   const isLine = ds.type === 'line';
 
-  const cd: Record<string, unknown> = {
+  const cd: BuiltDataset = {
     type: ds.type,
     label: ds.label ?? ds.id,
     data: points,
     borderColor: color,
     backgroundColor: color,
     yAxisID,
-    _acId: ds.id, // so the marker plugin can map annotations -> this series
+    _acId: ds.id,
   };
 
   // B: interpolation (line only)
@@ -62,7 +96,7 @@ function buildDataset(ds: Dataset, index: number, yAxisID: string | undefined): 
   if (ds.highlightLastPoint) {
     const last = points.length - 1;
     const radius = ds.pointRadius ?? 4;
-    const atLast = (ctx: ScriptableContext<'line'>): number => (ctx.dataIndex === last ? radius : 0);
+    const atLast: ScriptableNumber = (ctx) => (ctx.dataIndex === last ? radius : 0);
     cd.pointRadius = atLast;
     cd.pointHoverRadius = atLast;
     cd.pointBackgroundColor = color;
@@ -74,6 +108,7 @@ function buildDataset(ds: Dataset, index: number, yAxisID: string | undefined): 
     cd.pointRadius = 0; // clean lines by default; markers are opt-in
   }
 
+  // Single boundary cast: our tagged shape -> Chart.js's `type`-keyed union.
   return cd as unknown as ChartDataset;
 }
 

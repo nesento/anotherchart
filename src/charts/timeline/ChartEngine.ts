@@ -46,13 +46,14 @@ const LEGEND_GAP = 12;
 const legendSpacingPlugin: Plugin = {
   id: 'anotherchartLegendSpacing',
   // afterInit: chart.legend exists by now, still before the first layout/fit.
+  // Wrap the legend's fit() to reserve a few extra px below it.
   afterInit(chart: Chart): void {
-    const legend = chart.legend as unknown as { fit: () => void; height: number } | undefined;
+    const legend = chart.legend;
     if (!legend) return;
-    const originalFit = legend.fit;
-    legend.fit = function fit(this: { height: number }): void {
-      originalFit.call(this);
-      this.height += LEGEND_GAP;
+    const originalFit = legend.fit.bind(legend);
+    legend.fit = (): void => {
+      originalFit();
+      legend.height += LEGEND_GAP;
     };
   },
 };

@@ -11,6 +11,17 @@ pinned lettered annotations whose comments render in *your* HTML.
 > Built so new chart types (e.g. sankey) drop into `src/charts/<type>/` without
 > touching existing code. See [ARCHITECTURE.md](ARCHITECTURE.md).
 
+## Documentation
+
+Full guides live in [`docs/`](docs/README.md):
+
+- **[Getting started](docs/getting-started.md)** — install, first chart, framework integration
+- **[Series: data, axes & styling](docs/series.md)** — data shape, multi-Y-axis, interpolation, fill, line/point style
+- **[Annotations](docs/annotations.md)** — pinned comment flags + the decoupled callback pattern
+- **[Navigator & toolbar](docs/controls.md)** — range selector, presets, toggles
+- **[API reference](docs/api-reference.md)** — full config, methods, events, types
+- **[Recipes](docs/recipes.md)** — price chart, dual-scale, deploy markers, live updates
+
 ---
 
 ## Install

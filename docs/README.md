@@ -12,3 +12,12 @@ Guides for using the `TimelineChart` (the library's first chart type).
 | [Recipes](recipes.md) | Copy-paste patterns: price chart, dual-scale correlation, deploy markers, live updates, popovers. |
 
 New to the library? Start with **[Getting started](getting-started.md)**.
+
+## Runnable examples
+
+A live gallery (chart + Code + Data tabs per example) ships in the repo:
+
+```bash
+npm run dev   # then open http://localhost:5173/examples/
+```
+

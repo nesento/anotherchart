@@ -119,6 +119,20 @@ onBeforeUnmount(() => chart?.destroy());
 </template>
 ```
 
+## Live examples
+
+The repo ships a runnable examples gallery (live chart + **Code** + **Data**
+tabs for each). Run the dev server and open it:
+
+```bash
+npm install
+npm run dev
+# then open http://localhost:5173/examples/
+```
+
+Covers: three line series, an interactive styling playground, many-points + range
+selector, bar + line, and annotations.
+
 ## Next
 
 - [Series: data, axes & styling](series.md)

@@ -1,13 +1,11 @@
-import { Chart, type ChartOptions, type ChartDataset, registerables } from 'chart.js';
-import 'chartjs-adapter-date-fns';
+import { Chart, type ChartOptions, type ChartDataset } from 'chart.js';
+import '../chartSetup'; // registers the Chart.js components we use + date adapter
 
 import type { NavigatorOptions } from '../types';
 import type { NormalizedSeries } from '../series';
 import { toEpochMs } from '../../../shared/time';
 import { computeTimeDomain } from '../series';
 import { windowToRange, rangeToWindow, type TimeDomain } from './range';
-
-Chart.register(...registerables); // idempotent; safe if already registered
 
 const HANDLE_W = 10; // px
 const MIN_GAP = 0.02; // minimum window width as a fraction of the domain

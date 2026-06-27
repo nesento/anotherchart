@@ -5,10 +5,8 @@ import {
   type Plugin,
   type Scale,
   type Tick,
-  registerables,
 } from 'chart.js';
-// Registers the date-fns time adapter so the consumer never configures one.
-import 'chartjs-adapter-date-fns';
+import './chartSetup'; // registers the Chart.js components we use + date adapter
 
 import type { Annotation, AnnotationPayload } from './types';
 import type { Timestamp } from '../../core/types';
@@ -17,9 +15,6 @@ import { toEpochMs } from '../../shared/time';
 import { buildChartData } from './DataPipeline';
 import { createMarkerPlugin, type MarkerState } from './annotations/MarkerPlugin';
 import { decimateKeepingEnds } from './ticks';
-
-// Register all Chart.js controllers/elements/scales once on module load.
-Chart.register(...registerables);
 
 // Chart.js's built-in legend label generator, reused so we only tweak colors.
 const defaultGenerateLabels = Chart.defaults.plugins.legend.labels.generateLabels;
@@ -85,6 +80,7 @@ export class ChartEngine {
       annotations: [],
       onActive: onMarkerActive,
       visible: options.showAnnotations ?? true,
+      version: 0,
     };
   }
 
@@ -97,16 +93,19 @@ export class ChartEngine {
   /** Replace annotations and repaint flags without rebuilding the chart. */
   setAnnotations(annotations: Annotation[]): void {
     this.markerState.annotations = annotations;
+    this.markerState.version += 1; // invalidate the placement cache
     this.chart?.update('none');
   }
 
   /** Toggle all flags on/off. */
   setAnnotationsVisible(visible: boolean): void {
     this.markerState.visible = visible;
+    this.markerState.version += 1;
     this.chart?.update('none');
   }
 
   render(series: NormalizedSeries[]): void {
+    this.markerState.version += 1; // data positions changed -> invalidate placements
     const { datasets: chartDatasets, scales } = buildChartData(series);
     const data = { datasets: chartDatasets };
 

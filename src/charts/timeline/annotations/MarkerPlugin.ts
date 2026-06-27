@@ -3,6 +3,7 @@ import type { Annotation, AnnotationPayload } from '../types';
 import { toEpochMs } from '../../../shared/time';
 import { assignStacks, type FlagX } from './collision';
 import { hitTestHeads, type HeadBox } from './hitTest';
+import { valueAt } from './interpolate';
 
 // Visual constants (px).
 const STEM_BASE = 22; // gap between the plot line and the first flag head
@@ -17,6 +18,8 @@ export interface MarkerState {
   onActive: (payload: AnnotationPayload) => void;
   /** Global on/off for all flags. */
   visible: boolean;
+  /** Bumped by the engine when annotations/data change, to invalidate the placement cache. */
+  version: number;
 }
 
 interface PlacedFlag extends HeadBox {
@@ -32,6 +35,7 @@ interface PlacedFlag extends HeadBox {
  */
 export function createMarkerPlugin(state: MarkerState): Plugin {
   let placed: PlacedFlag[] = [];
+  let cacheSig = ''; // placements only change with data/annotations, zoom, or size
   let hoveredId: string | null = null;
   let suppressTooltip = false; // true while the cursor is over a flag head
 
@@ -41,9 +45,19 @@ export function createMarkerPlugin(state: MarkerState): Plugin {
     afterDraw(chart: Chart): void {
       if (!state.visible) {
         placed = []; // also disables hit-testing while hidden
+        cacheSig = '';
         return;
       }
-      placed = computePlacements(chart, state.annotations);
+
+      // Recompute placements only when an input changes — not on every paint
+      // (hover/tooltip frames reuse the cache).
+      const area = chart.chartArea;
+      const xs = chart.scales.x as { min?: number; max?: number } | undefined;
+      const sig = `${state.version}|${area.left},${area.top},${area.right},${area.bottom}|${xs?.min},${xs?.max}`;
+      if (sig !== cacheSig) {
+        placed = computePlacements(chart, state.annotations);
+        cacheSig = sig;
+      }
       if (placed.length === 0) return;
 
       const ctx = chart.ctx;
@@ -146,23 +160,6 @@ function computePlacements(chart: Chart, annotations: Annotation[]): PlacedFlag[
     const top = bottom - FLAG_HEIGHT;
     return { id: a.id, annotation: a, cx: ax, top, bottom, halfWidth: HALF_W, ay };
   });
-}
-
-/** Linear-interpolate a series value at timestamp `ts` (data assumed sorted by x). */
-function valueAt(points: Array<{ x: number; y: number }>, ts: number): number | null {
-  const n = points.length;
-  if (n === 0) return null;
-  if (ts <= points[0].x) return points[0].y;
-  if (ts >= points[n - 1].x) return points[n - 1].y;
-  for (let i = 1; i < n; i++) {
-    if (points[i].x >= ts) {
-      const a = points[i - 1];
-      const b = points[i];
-      const t = (ts - a.x) / (b.x - a.x || 1);
-      return a.y + (b.y - a.y) * t;
-    }
-  }
-  return points[n - 1].y;
 }
 
 function drawFlag(ctx: CanvasRenderingContext2D, flag: PlacedFlag): void {

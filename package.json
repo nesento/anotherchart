@@ -22,6 +22,7 @@
     "build": "vite build",
     "build:site": "vite build --config vite.site.config.ts",
     "preview:site": "vite preview --config vite.site.config.ts",
+    "prepublishOnly": "npm run build",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest"

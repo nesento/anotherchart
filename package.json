@@ -24,6 +24,7 @@
     "test:watch": "vitest"
   },
   "keywords": ["chart", "timeline", "time-series", "chart.js", "visualization", "typescript"],
+  "author": "Antonio Naletto",
   "license": "MIT",
   "peerDependencies": {
     "chart.js": "^4.0.0"

@@ -174,6 +174,9 @@ npm run typecheck    # tsc --noEmit, strict
 npm run build        # dist/ -> ESM + UMD + .d.ts
 ```
 
+Run the dev server and open **`/examples/`** for the live examples gallery
+(each example has Preview / Code / Data tabs).
+
 ### Windows demo helpers
 No admin or execution-policy change needed — the `.cmd` wrappers bypass policy
 for that one call:
@@ -195,6 +198,16 @@ src/
         └── annotations/   marker plugin + collision + hit-test
 ```
 
+## Contributing
+
+Contributions are welcome! See **[CONTRIBUTING.md](CONTRIBUTING.md)** for how to
+set up the project, the coding conventions, the checks your change must pass
+(typecheck · tests · build), and the branch/PR workflow. Bug reports and feature
+requests use the [issue templates](.github/ISSUE_TEMPLATE).
+
 ## License
 
-MIT
+Released under the [MIT License](LICENSE) © 2026 Antonio Naletto.
+
+AnotherChart builds on [Chart.js](https://www.chartjs.org/) (also MIT), which you
+install as a peer dependency.

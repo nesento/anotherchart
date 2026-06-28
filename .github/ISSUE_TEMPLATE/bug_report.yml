@@ -1,0 +1,53 @@
+name: Bug report
+description: Report something that isn't working as expected
+labels: ['bug']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report! A **minimal reproduction** (config + data) is the
+        single most helpful thing you can provide.
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: What happened, and what did you expect to happen?
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal reproduction
+      description: The smallest `TimelineChart` config + sample data that shows the bug. A CodeSandbox/StackBlitz link is ideal.
+      render: ts
+    validations:
+      required: true
+  - type: input
+    id: anotherchart-version
+    attributes:
+      label: AnotherChart version
+      placeholder: e.g. 0.0.1
+    validations:
+      required: true
+  - type: input
+    id: chartjs-version
+    attributes:
+      label: Chart.js version
+      placeholder: e.g. 4.4.3
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Browser / framework / build tool
+      placeholder: e.g. Chrome 126, React 18, Vite 5
+    validations:
+      required: false
+  - type: textarea
+    id: extra
+    attributes:
+      label: Screenshots or extra context
+      description: Optional. Console errors, screenshots, anything else.
+    validations:
+      required: false

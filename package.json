@@ -1,6 +1,6 @@
 {
   "name": "anotherchart",
-  "version": "0.0.1",
+  "version": "0.2.0",
   "description": "A modular, multi-chart-type visualization library. Timeline chart first; built on Chart.js.",
   "type": "module",
   "main": "./dist/anotherchart.umd.cjs",
@@ -30,6 +30,14 @@
   "keywords": ["chart", "timeline", "time-series", "chart.js", "visualization", "typescript"],
   "author": "Antonio Naletto",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nesento/anotherchart.git"
+  },
+  "bugs": {
+    "url": "https://github.com/nesento/anotherchart/issues"
+  },
+  "homepage": "https://nesento.github.io/anotherchart/",
   "peerDependencies": {
     "chart.js": "^4.0.0"
   },

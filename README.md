@@ -1,5 +1,14 @@
 # AnotherChart
 
+## Why AnotherChart?
+ Back in the day I loved browsing stock prices with Google Finance. What I appreciated most wasn't just the charts—it was how easy it was to navigate through time while seeing the events that influenced the market. 
+
+When Google discontinued that experience, I always hoped to find something that could bring back that same feeling: a chart where time-series data and related events are naturally connected, making exploration simple and enjoyable.
+
+TimelineChart, starting point for AnotherChart, is my attempt to recreate that experience. It's inspired by the classic Google Finance charts, whose ideas were later adopted by many other charting applications. 
+
+---
+
 A lightweight, modular, **multi-chart-type** visualization library built on
 [Chart.js](https://www.chartjs.org/) v4 + TypeScript.
 

@@ -6,6 +6,13 @@ dist/
 # Archived / shelved docs (kept locally, out of version control)
 .archive/
 
+# Internal planning docs & local tooling config (kept locally, untracked)
+extra.md
+start.prd.md
+ARCHITECTURE.md
+.claude/
+
 # Editor / OS
 .DS_Store
 Thumbs.db
+

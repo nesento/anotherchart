@@ -54,7 +54,7 @@ const twoLines: Preset = {
   ],
 };
 
-// The decoupled HTML payload sink (extra.md): the library hands us data; we render.
+// The decoupled HTML payload sink: the library hands us data; we render.
 function showMarker(m: AnnotationPayload): void {
   const panel = document.querySelector('#panel');
   if (panel) {

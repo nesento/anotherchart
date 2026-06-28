@@ -46,8 +46,7 @@ src/
         └── annotations/   marker plugin + collision + hit-test
 ```
 
-See [ARCHITECTURE.md](ARCHITECTURE.md) for the full design, and
-[`docs/`](docs/README.md) for usage guides.
+See [`docs/`](docs/README.md) for usage guides.
 
 **Design philosophy:** AnotherChart is a *curated facade* over Chart.js — it
 exposes a deliberate, opinionated subset, not the full Chart.js option surface.

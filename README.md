@@ -9,7 +9,7 @@ a shared time axis, automatic dual Y-axes, a dual-canvas range navigator, and
 pinned lettered annotations whose comments render in *your* HTML.
 
 > Built so new chart types (e.g. sankey) drop into `src/charts/<type>/` without
-> touching existing code. See [ARCHITECTURE.md](ARCHITECTURE.md).
+> touching existing code.
 
 ## Documentation
 
@@ -207,7 +207,7 @@ requests use the [issue templates](.github/ISSUE_TEMPLATE).
 
 ## License
 
-Released under the [MIT License](LICENSE) © 2026 Antonio Naletto.
+Released under the [MIT License](LICENSE) © 2026 Nesento.
 
 AnotherChart builds on [Chart.js](https://www.chartjs.org/) (also MIT), which you
 install as a peer dependency.

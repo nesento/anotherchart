@@ -177,6 +177,19 @@ npm run build        # dist/ -> ESM + UMD + .d.ts
 Run the dev server and open **`/examples/`** for the live examples gallery
 (each example has Preview / Code / Data tabs).
 
+### Demo site
+
+A multi-page demo site (landing → per-chart pages, e.g. **AnotherChart →
+TimelineChart**) lives in `site/` and deploys to GitHub Pages:
+
+```bash
+npm run dev:site     # develop the site
+npm run build:site   # build to site-dist/
+```
+
+A GitHub Actions workflow (`.github/workflows/pages.yml`) publishes it on every
+push to `main` (enable Pages → "GitHub Actions" in the repo settings).
+
 ### Windows demo helpers
 No admin or execution-policy change needed — the `.cmd` wrappers bypass policy
 for that one call:

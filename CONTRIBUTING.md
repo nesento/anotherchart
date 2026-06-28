@@ -1,7 +1,6 @@
 # Contributing to AnotherChart
 
-Thanks for your interest in improving AnotherChart! This guide covers how to set
-up the project, the conventions we follow, and how to get a change merged.
+Thanks for your interest in improving AnotherChart! While the project isn't perfect (and I'm not a senior expert, so there may be some naive mistakes) contributions and feedback are always welcome. This guide explains how to set up the project, the conventions we follow, and the process for getting your changes merged.
 
 ## Code of conduct
 
@@ -21,10 +20,12 @@ Common commands:
 
 ```bash
 npm run dev          # Vite dev server — http://localhost:5173 (demo) and /examples/
+npm run dev:site     # the multi-page demo site (landing + per-chart pages)
 npm test             # run the unit/integration tests (Vitest)
 npm run test:watch   # tests in watch mode
 npm run typecheck    # tsc --noEmit, strict
 npm run build        # build the library to dist/ (ESM + UMD + .d.ts)
+npm run build:site   # build the demo site to site-dist/ (deployed to GitHub Pages)
 ```
 
 On Windows you can also use `npm run demo:start` / `npm run demo:stop` (or the
